@@ -1,0 +1,16 @@
+[project]
+name = "lt-shared"
+version = "0.1.0"
+description = "Mã dùng chung giữa tutor-api và planner-api: schema API nội bộ, ModelGateway, logging"
+requires-python = ">=3.12"
+dependencies = [
+  "pydantic>=2.9",
+  "httpx>=0.27",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["lt_shared*"]

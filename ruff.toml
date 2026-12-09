@@ -1,0 +1,19 @@
+line-length = 110
+target-version = "py312"
+
+[lint]
+select = ["E", "F", "I", "B", "UP", "TID"]
+ignore = ["B008"]
+
+[lint.flake8-tidy-imports.banned-api]
+# Qdrant chỉ được dùng qua ChunkRepository / CurriculumRepository (một cửa, luôn có filter tenant)
+"qdrant_client".msg = "Chỉ import qdrant_client trong */repositories/vectors.py"
+
+[lint.per-file-ignores]
+"backend/tutor/repositories/vectors.py" = ["TID251"]
+"planner/planner/repositories/vectors.py" = ["TID251"]
+"**/tests/**" = ["TID251"]
+"eval/**" = ["TID251"]
+
+[lint.isort]
+known-first-party = ["lt_shared", "tutor", "planner"]

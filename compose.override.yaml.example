@@ -1,0 +1,15 @@
+# Dev: sao chép thành compose.override.yaml (không commit) để
+# mở cổng Postgres/Qdrant/tutor-api ra máy và bật hot reload.
+# Vite dev server chạy ngoài Docker (cd frontend && npm run dev) và proxy /api tới :8000.
+services:
+  tutor-api:
+    ports: ["127.0.0.1:8000:8000"]
+    command: ["uvicorn", "tutor.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/backend/tutor"]
+    volumes:
+      - ./backend/tutor:/app/backend/tutor
+  planner-api:
+    ports: ["127.0.0.1:8001:8001"]
+  postgres:
+    ports: ["127.0.0.1:5432:5432"]
+  qdrant:
+    ports: ["127.0.0.1:6333:6333"]
