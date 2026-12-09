@@ -94,7 +94,8 @@ export function TutorPage() {
   }
 
   useEffect(() => {
-    if (detail.data) setMessages(detail.data.messages)
+    // Never let a background refetch clobber a reply that is still streaming.
+    if (detail.data && !abortRef.current) setMessages(detail.data.messages)
   }, [detail.data])
   useEffect(() => {
     if (!sessionId) setMessages([])
@@ -164,6 +165,7 @@ export function TutorPage() {
       abortRef.current = null
       setToolLabel(null)
       qc.invalidateQueries({ queryKey: ['sessions'] })
+      qc.invalidateQueries({ queryKey: ['session', sid] })
     }
   }
 
