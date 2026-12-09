@@ -1,0 +1,73 @@
+"""Learning context for the Tutor: profile, goals, the roadmap's next step (or a CEFR fallback)."""
+
+import uuid
+from typing import Any
+
+from sqlalchemy import text
+
+from lt_shared.cefr import describe_level, framework
+from tutor.db import user_session
+
+
+async def load_profile(user_id: uuid.UUID | str, language: str = "en") -> dict[str, Any]:
+    async with user_session(user_id) as s:
+        p = (await s.execute(text("SELECT * FROM user_profiles"))).first()
+        lang = (
+            await s.execute(text("SELECT * FROM user_languages WHERE language_code = :l"), {"l": language})
+        ).first()
+        goals = (
+            await s.execute(
+                text(
+                    "SELECT title, target_level, deadline FROM learning_goals WHERE status = 'active' ORDER BY created_at"
+                )
+            )
+        ).all()
+    return {
+        "level": lang.level if lang else "B1",
+        "self_level": lang.self_level if lang else None,
+        "test_level": lang.test_level if lang else None,
+        "native_language": p.native_language if p else "vi",
+        "interests": list(p.interests) if p else [],
+        "sessions_per_week": p.sessions_per_week if p else 3,
+        "minutes_per_session": p.minutes_per_session if p else 30,
+        "goals": [
+            {
+                "title": g.title,
+                "target_level": g.target_level,
+                "deadline": g.deadline.isoformat() if g.deadline else None,
+            }
+            for g in goals
+        ],
+    }
+
+
+def fallback_next_step(level: str, language: str = "en") -> dict[str, Any]:
+    """Used when there is no roadmap yet (or Planner is down and no snapshot exists)."""
+    lv = framework(language)["levels"][level]
+    return {
+        "id": None,
+        "skill": "speaking",
+        "topic": lv["vocabulary"][0],
+        "level": level,
+        "activity": "lesson",
+        "objectives": [lv["functions"][0], lv["grammar"][0]],
+        "cefr_description": describe_level(level, language),
+        "source": "cefr_fallback",
+    }
+
+
+async def load_roadmap_context(user_id: uuid.UUID | str, level: str, language: str = "en") -> dict[str, Any]:
+    """Overridden in step 4 to read the roadmap snapshot synced from Planner."""
+    return {"version": None, "milestone": None, "next_step": fallback_next_step(level, language)}
+
+
+async def load_knowledge(user_id: uuid.UUID | str) -> list[dict[str, Any]]:
+    """Knowledge context entries the user enabled (style, role, rules). Filled in step 5."""
+    return []
+
+
+async def load_context(user_id: uuid.UUID | str, language: str = "en") -> dict[str, Any]:
+    profile = await load_profile(user_id, language)
+    roadmap = await load_roadmap_context(user_id, profile["level"], language)
+    knowledge = await load_knowledge(user_id)
+    return {"profile": profile, "roadmap": roadmap, "knowledge": knowledge}

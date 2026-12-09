@@ -25,4 +25,10 @@ async def delete_account(user_id: uuid.UUID) -> None:
         await s.execute(text("UPDATE users SET status = 'deleting' WHERE id = :id"), {"id": user_id})
     await auth_service.revoke_all(user_id)
     async with user_session(user_id) as s:
+        sessions = (await s.execute(text("SELECT id FROM chat_sessions"))).scalars().all()
+    from tutor.agent import runtime
+
+    for sid in sessions:  # LangGraph checkpoints have no user_id column: delete per thread
+        await runtime.saver().adelete_thread(str(sid))
+    async with user_session(user_id) as s:
         await s.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})

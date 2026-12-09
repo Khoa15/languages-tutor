@@ -5,7 +5,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from lt_shared.logging import setup_logging
-from tutor.api import auth, health, me, placement
+from tutor.agent import runtime
+from tutor.api import auth, chat, health, me, placement
 from tutor.config import get_settings
 from tutor.db import dispose_engine
 from tutor.errors import install_error_handlers
@@ -22,7 +23,9 @@ async def lifespan(app: FastAPI):
         from tutor.migrate import upgrade
 
         await asyncio.to_thread(upgrade)
+    await runtime.start()
     yield
+    await runtime.stop()
     await dispose_engine()
 
 
@@ -35,7 +38,7 @@ def create_app() -> FastAPI:
         openapi_url="/api/v1/openapi.json",
     )
     install_error_handlers(app)
-    for r in (health.router, auth.router, me.router, placement.router):
+    for r in (health.router, auth.router, me.router, placement.router, chat.router):
         app.include_router(r, prefix="/api/v1")
 
     @app.middleware("http")
