@@ -213,19 +213,14 @@ export function TutorPage() {
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center justify-center gap-6 border-b border-slate-200 bg-white py-3">
+        <div className="flex flex-col items-center gap-1 border-b border-slate-200 bg-white py-3">
           <Orb state={orb} level={level} size={72} />
-          <div className="flex flex-col items-start gap-1">
-            <Button variant={voiceOn ? 'danger' : 'secondary'} onClick={toggleVoice} disabled={busy && !voiceOn}>
-              {voiceOn ? 'Kết thúc gọi' : '🎙 Nói chuyện'}
-            </Button>
-            {voiceOn && (
-              <span className="text-xs text-slate-500">
-                Cứ nói tự nhiên, bạn có thể ngắt lời Tutor bất cứ lúc nào.
-                {latency?.first_audio_ms ? ` Độ trễ: ${(latency.first_audio_ms / 1000).toFixed(1)} s` : ''}
-              </span>
-            )}
-          </div>
+          {voiceOn && (
+            <span className="text-xs text-slate-500">
+              Cứ nói tự nhiên, bạn có thể ngắt lời Tutor bất cứ lúc nào.
+              {latency?.first_audio_ms ? ` Độ trễ: ${(latency.first_audio_ms / 1000).toFixed(1)} s` : ''}
+            </span>
+          )}
         </div>
         <div className="flex-1 space-y-4 overflow-y-auto p-6">
           {messages.length === 0 && (
@@ -250,6 +245,24 @@ export function TutorPage() {
               if (e.key === 'Enter' && !e.shiftKey) send(e)
             }}
           />
+          <button
+            type="button"
+            onClick={toggleVoice}
+            disabled={busy && !voiceOn}
+            aria-label={voiceOn ? 'Kết thúc nói chuyện' : 'Nói chuyện với Tutor'}
+            title={voiceOn ? 'Kết thúc nói chuyện' : 'Nói chuyện với Tutor'}
+            aria-pressed={voiceOn}
+            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-md border transition-colors disabled:opacity-50 ${
+              voiceOn
+                ? 'animate-pulse border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
+                : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5 11a7 7 0 0 0 14 0M12 18v3" strokeLinecap="round" />
+            </svg>
+          </button>
           {busy ? (
             <Button type="button" variant="secondary" onClick={() => abortRef.current?.abort()}>
               Dừng
