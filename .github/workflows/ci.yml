@@ -41,7 +41,17 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Test tutor-api (gồm test cô lập RLS/IDOR – chặn merge)
         working-directory: backend
-        run: pytest -q
+        run: pytest -q -m "not eval"
+      - name: Đánh giá RAG golden set (recall@5, MRR) + canary isolation – chặn merge
+        working-directory: backend
+        run: pytest -q -s -m eval
+      - name: Lưu báo cáo đánh giá RAG
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rag-eval-report
+          path: eval/reports/
+          if-no-files-found: ignore
       - name: Test planner-api
         working-directory: planner
         run: pytest -q
