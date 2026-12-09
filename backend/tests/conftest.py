@@ -108,3 +108,57 @@ async def make_user(app):
     yield factory
     for c in clients:
         await c.aclose()
+
+
+@pytest.fixture(scope="session")
+async def planner_app(app):
+    """In-process planner-api wired to tutor-api through ASGI transports (no network)."""
+    import importlib
+
+    keys = {
+        "DATABASE_URL": "postgresql://planner_app:planner_app@localhost:5432/planner",
+        "MIGRATION_DATABASE_URL": "postgresql://planner_owner:planner_owner@localhost:5432/planner",
+        "SERVICE_TOKEN": "dev-service-token",
+        "WEBHOOK_SECRET": "dev-webhook-secret",
+        "RUN_WORKERS": "false",
+        "TUTOR_WEBHOOK_URL": "http://tutor/internal/v1/planner-events",
+    }
+    saved = {k: os.environ.get(k) for k in keys}
+    os.environ.update(keys)
+    pconfig = importlib.import_module("planner.config")
+    pconfig.get_settings.cache_clear()
+    pconfig.get_settings()  # cache planner settings while the env points at the planner DB
+    for k, v in saved.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+    from planner.main import create_app as create_planner
+    from tutor.services import planner_client
+
+    papp = create_planner()
+    async with papp.router.lifespan_context(papp):
+        pc = AsyncClient(transport=ASGITransport(app=papp), base_url="http://planner/internal/v1",
+                         headers={"X-Service-Token": "dev-service-token"})  # fmt: skip
+        planner_client.set_client(pc)
+        yield papp
+        planner_client.set_client(None)
+        await pc.aclose()
+
+
+@pytest.fixture
+async def pump(app, planner_app):
+    """Run one full round of async plumbing: Tutor outbox -> Planner jobs -> webhooks -> Tutor."""
+    from planner import jobs as pjobs
+    from tutor.services import outbox
+
+    async def run() -> None:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://tutor") as tutor_http:
+            for _ in range(4):
+                while await outbox.dispatch_once():
+                    pass
+                while (row := await pjobs.claim_job()) is not None:
+                    await pjobs.run_job(row)
+                await pjobs.dispatch_webhooks(tutor_http)
+
+    return run

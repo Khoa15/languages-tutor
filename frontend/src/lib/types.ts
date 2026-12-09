@@ -115,3 +115,53 @@ export interface ChatMessage {
 }
 
 export type OrbState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'interrupted' | 'error'
+
+export interface RoadmapStep {
+  id: string
+  index: number
+  skill: string
+  topic: string
+  level: Level
+  activity: 'lesson' | 'conversation' | 'quiz' | 'reading'
+  scenario: string | null
+  objectives: string[]
+  status: 'todo' | 'in_progress' | 'done'
+  cefr_description?: string | null
+}
+
+export interface Milestone {
+  id: string
+  index: number
+  title: string
+  target_level: Level
+  due_date: string | null
+  criteria: string | null
+  steps: RoadmapStep[]
+}
+
+export interface Roadmap {
+  roadmap_id: string
+  version: number
+  trigger: string
+  reason: string
+  rationale: string
+  created_at: string
+  milestones: Milestone[]
+}
+
+export interface RoadmapSnapshot {
+  status: 'none' | 'pending' | 'ready' | 'failed'
+  roadmap: Roadmap | null
+  next_step: RoadmapStep | null
+  version: number | null
+  error: string | null
+  fetched_at: string | null
+}
+
+export interface VersionSummary {
+  version: number
+  trigger: string
+  reason: string
+  rationale: string
+  created_at: string
+}
