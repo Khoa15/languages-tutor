@@ -165,3 +165,35 @@ export interface VersionSummary {
   rationale: string
   created_at: string
 }
+
+export type DocumentStatus = 'uploading' | 'uploaded' | 'processing' | 'ready' | 'failed' | 'deleting'
+
+export interface DocumentItem {
+  id: string
+  kind: 'personal' | 'knowledge'
+  title: string
+  filename: string
+  ext: 'pdf' | 'docx' | 'txt' | 'md'
+  size_bytes: number
+  status: DocumentStatus
+  stage: string | null
+  progress: number
+  error_code: string | null
+  error_message: string | null
+  chunk_count: number
+  tutor_enabled: boolean
+  required: boolean
+  language: string | null
+  level: Level | null
+  doc_type: string | null
+  topics: string[]
+  created_at: string
+}
+
+export interface KnowledgeItem {
+  id: string
+  kind: 'style' | 'role' | 'rule'
+  title: string
+  content: string
+  enabled: boolean
+}

@@ -7,10 +7,12 @@ from fastapi import FastAPI
 from lt_shared.logging import setup_logging
 from tutor import worker
 from tutor.agent import runtime
-from tutor.api import auth, chat, health, internal, me, placement, roadmap
+from tutor.api import auth, chat, documents, health, internal, me, placement, roadmap
 from tutor.config import get_settings
 from tutor.db import dispose_engine
 from tutor.errors import install_error_handlers
+from tutor.ingest import pipeline
+from tutor.repositories import vectors
 from tutor.security import cookie_names, new_csrf_token
 from tutor.services import events, planner_client
 
@@ -33,6 +35,8 @@ async def lifespan(app: FastAPI):
     await worker.stop()
     await events.stop()
     await planner_client.close()
+    await vectors.close()
+    pipeline.shutdown_pool()
     await runtime.stop()
     await dispose_engine()
 
@@ -47,7 +51,15 @@ def create_app() -> FastAPI:
     )
     install_error_handlers(app)
     app.include_router(internal.router)
-    for r in (health.router, auth.router, me.router, placement.router, chat.router, roadmap.router):
+    for r in (
+        health.router,
+        auth.router,
+        me.router,
+        placement.router,
+        chat.router,
+        roadmap.router,
+        documents.router,
+    ):
         app.include_router(r, prefix="/api/v1")
 
     @app.middleware("http")
