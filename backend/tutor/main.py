@@ -5,9 +5,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from lt_shared.logging import setup_logging
-from tutor.api import health
+from tutor.api import auth, health, me, placement
 from tutor.config import get_settings
 from tutor.db import dispose_engine
+from tutor.errors import install_error_handlers
+from tutor.security import cookie_names, new_csrf_token
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +34,24 @@ def create_app() -> FastAPI:
         docs_url="/api/v1/docs",
         openapi_url="/api/v1/openapi.json",
     )
-    app.include_router(health.router, prefix="/api/v1")
+    install_error_handlers(app)
+    for r in (health.router, auth.router, me.router, placement.router):
+        app.include_router(r, prefix="/api/v1")
+
+    @app.middleware("http")
+    async def security_headers(request, call_next):
+        response = await call_next(request)
+        if request.url.path.startswith("/api/"):
+            response.headers.setdefault("Cache-Control", "no-store")
+            response.headers.setdefault("X-Content-Type-Options", "nosniff")
+            # Make sure the SPA always has a CSRF cookie to echo back (double-submit).
+            _, _, csrf_name = cookie_names()
+            if csrf_name not in request.cookies and "set-cookie" not in response.headers:
+                settings = get_settings()
+                response.set_cookie(csrf_name, new_csrf_token(), httponly=False, secure=settings.cookie_secure,
+                                    samesite="strict", path="/")  # fmt: skip
+        return response
+
     return app
 
 

@@ -12,6 +12,10 @@ dependencies = [
   "alembic>=1.13",
   "psycopg[binary]>=3.2",
   "psycopg-pool>=3.2",
+  "pydantic[email]>=2.9",
+  "argon2-cffi>=23",
+  "pyjwt>=2.9",
+  "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]

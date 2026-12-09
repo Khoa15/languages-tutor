@@ -1,0 +1,64 @@
+export type Level = 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2'
+export const LEVELS: Level[] = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+export const LEVEL_LABELS: Record<Level, string> = {
+  A1: 'A1 – Mới bắt đầu',
+  A2: 'A2 – Sơ cấp',
+  B1: 'B1 – Trung cấp',
+  B2: 'B2 – Trung cấp trên',
+  C1: 'C1 – Cao cấp',
+  C2: 'C2 – Thành thạo',
+}
+
+export interface Me {
+  id: string
+  email: string
+  display_name: string | null
+  ai_consent: boolean
+  onboarding_completed: boolean
+  languages: { code: string; level: Level }[]
+}
+
+export interface Profile {
+  display_name: string | null
+  native_language: string
+  interests: string[]
+  sessions_per_week: number
+  minutes_per_session: number
+  onboarding_completed: boolean
+  languages: { code: string; self_level: Level | null; test_level: Level | null; level: Level }[]
+  last_placement_test_at: string | null
+}
+
+export interface Goal {
+  id: string
+  title: string
+  description: string | null
+  target_level: Level | null
+  deadline: string | null
+  status: 'active' | 'achieved' | 'dropped'
+}
+
+export interface PlacementQuestion {
+  index: number
+  type: 'mcq' | 'writing'
+  passage: string | null
+  prompt: string
+  options: string[] | null
+}
+
+export interface PlacementTest {
+  id: string
+  status: 'in_progress' | 'completed' | 'abandoned'
+  self_level: Level
+  answered: number
+  total: number
+  current_question: PlacementQuestion | null
+  result_level: Level | null
+  final_level: Level | null
+}
+
+export interface VoiceSettings {
+  voice: string
+  speed: number
+  autoplay: boolean
+}

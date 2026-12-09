@@ -1,0 +1,76 @@
+# Khung CEFR tiếng Anh tự soạn cho Languages Tutor (quyết định số 4, 09/12).
+# Diễn đạt lại theo mô tả công khai của các bậc CEFR A1–C2; không sao chép giáo trình có bản quyền.
+# Dùng để: seed planner_curriculum (Planner RAG), sinh câu hỏi luyện tập, mô tả next_step cho Tutor.
+language: en
+levels:
+  A1:
+    summary: Understands and uses familiar everyday expressions and very basic phrases; can introduce self and others.
+    can_do:
+      listening: Recognise familiar words and very basic phrases about self, family and immediate surroundings when people speak slowly.
+      reading: Understand familiar names, words and very simple sentences on notices, posters and short messages.
+      speaking: Ask and answer simple questions on very familiar topics; introduce yourself; use simple phrases to describe where you live.
+      writing: Fill in forms with personal details; write a short simple postcard or message.
+    grammar: [present simple of be, subject pronouns, possessive adjectives, plural nouns, there is / there are, can for ability, imperatives, basic prepositions of place]
+    vocabulary: [numbers and dates, family, daily routine, food and drink, colours and clothes, jobs, rooms and furniture]
+    functions: [greeting and introducing, spelling names, asking for prices, telling the time, ordering food]
+  A2:
+    summary: Communicates in simple routine tasks requiring direct exchange of information on familiar matters.
+    can_do:
+      listening: Understand phrases and frequent vocabulary about personal and family information, shopping, local area, employment; catch the main point of short clear announcements.
+      reading: Find specific predictable information in simple everyday material such as menus, timetables and adverts; understand short simple personal letters.
+      speaking: Handle short social exchanges; describe family, living conditions, education and present or most recent job in simple terms.
+      writing: Write short simple notes and messages; write a very simple personal letter, for example thanking someone.
+    grammar: [past simple regular and irregular, present continuous, going to for plans, comparatives and superlatives, countable and uncountable nouns, adverbs of frequency, should for advice, object pronouns]
+    vocabulary: [travel and transport, shopping, health and the body, weather, hobbies and free time, work and the office, directions]
+    functions: [making arrangements, giving directions, describing past events, making simple comparisons, making suggestions]
+  B1:
+    summary: Deals with most situations likely to arise while travelling; produces simple connected text on familiar topics; describes experiences, plans and reasons.
+    can_do:
+      listening: Understand the main points of clear standard speech on familiar work, school and leisure matters, and of many radio or TV programmes on topics of interest.
+      reading: Understand texts consisting mainly of high-frequency everyday or job-related language; understand descriptions of events, feelings and wishes.
+      speaking: Enter unprepared into conversation on familiar topics; connect phrases to describe experiences, dreams and ambitions; briefly give reasons for opinions and plans.
+      writing: Write simple connected text on familiar topics; write personal letters describing experiences and impressions.
+    grammar: [present perfect vs past simple, past continuous, first and second conditionals, modal verbs of obligation, relative clauses, passive voice present and past, reported speech basics, used to]
+    vocabulary: [jobs and careers, education, environment, technology, media, feelings and opinions, money]
+    functions: [giving opinions with reasons, agreeing and disagreeing, describing experiences, telling a story, handling a job interview, writing an email request]
+  B2:
+    summary: Understands the main ideas of complex text including technical discussion in own field; interacts with fluency and spontaneity with native speakers.
+    can_do:
+      listening: Understand extended speech and lectures and follow complex lines of argument on reasonably familiar topics; understand most TV news and current affairs programmes.
+      reading: Read articles and reports on contemporary problems in which writers adopt particular viewpoints; understand contemporary literary prose.
+      speaking: Interact fluently and spontaneously; take an active part in discussion in familiar contexts, accounting for and sustaining views; explain a viewpoint giving advantages and disadvantages.
+      writing: Write clear detailed text on a wide range of subjects; write an essay or report passing on information or giving reasons for or against a point of view.
+    grammar: [third and mixed conditionals, passive with modal and perfect forms, future continuous and future perfect, wish and if only, advanced relative clauses, linking words of contrast, reported speech with a range of verbs]
+    vocabulary: [business and meetings, science and research, society and social issues, collocations, phrasal verbs, idioms in common use]
+    functions: [presenting an idea, leading and contributing to a meeting, negotiating, summarising, persuading, giving structured feedback]
+  C1:
+    summary: Understands a wide range of demanding longer texts and recognises implicit meaning; expresses ideas fluently and spontaneously; uses language flexibly for social, academic and professional purposes.
+    can_do:
+      listening: Understand extended speech even when not clearly structured and relationships are only implied; understand TV programmes and films without too much effort.
+      reading: Understand long and complex factual and literary texts, appreciating distinctions of style; understand specialised articles and longer technical instructions.
+      speaking: Express ideas fluently without much obvious searching for expressions; use language flexibly and effectively for social and professional purposes; formulate ideas with precision.
+      writing: Write clear well-structured text expressing points of view at length; write about complex subjects in a letter, essay or report, underlining salient issues.
+    grammar: [inversion for emphasis, cleft sentences, advanced modal meanings, nominalisation, participle clauses, ellipsis and substitution, hedging language]
+    vocabulary: [academic vocabulary, formal and informal register, nuanced adjectives, discourse markers, domain-specific terminology]
+    functions: [pitching a proposal, chairing a discussion, handling objections, writing a formal report, giving a conference talk, mediating between viewpoints]
+  C2:
+    summary: Understands with ease virtually everything heard or read; summarises information from different sources; expresses self spontaneously, very fluently and precisely, differentiating finer shades of meaning.
+    can_do:
+      listening: Understand any kind of spoken language, live or broadcast, even at fast native speed, given some time to get familiar with the accent.
+      reading: Read with ease virtually all forms of written language, including abstract, structurally or linguistically complex texts such as manuals, specialised articles and literary works.
+      speaking: Take part effortlessly in any conversation or discussion; have good familiarity with idiomatic expressions and colloquialisms; convey finer shades of meaning precisely.
+      writing: Write clear smoothly flowing text in an appropriate style; write complex letters, reports or articles with an effective logical structure; write summaries and reviews of professional or literary works.
+    grammar: [full control of complex structures, stylistic inversion and fronting, subtle aspect and modality, rhetorical devices]
+    vocabulary: [idiomatic and colloquial language, connotation and nuance, specialist and literary vocabulary, wordplay]
+    functions: [negotiating complex agreements, delivering persuasive speeches, critiquing arguments, adapting style to any audience, summarising multiple sources]
+# Mẫu lộ trình gợi ý cho Planner: một milestone thường 3–6 tuần, mỗi buổi 1 step.
+roadmap_templates:
+  - name: general
+    note: Cân bằng 4 kỹ năng; mỗi milestone 1 chủ đề + 1–2 điểm ngữ pháp, kết thúc bằng quiz.
+    activity_mix: {lesson: 0.4, conversation: 0.3, quiz: 0.2, reading: 0.1}
+  - name: career
+    note: Ưu tiên speaking qua nhập vai phỏng vấn, họp, trình bày ý tưởng; từ vựng công việc.
+    activity_mix: {lesson: 0.3, conversation: 0.45, quiz: 0.15, reading: 0.1}
+  - name: exam
+    note: Ưu tiên reading, writing và ngữ pháp; quiz thường xuyên.
+    activity_mix: {lesson: 0.35, conversation: 0.15, quiz: 0.3, reading: 0.2}

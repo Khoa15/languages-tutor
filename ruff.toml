@@ -3,7 +3,7 @@ target-version = "py312"
 
 [lint]
 select = ["E", "F", "I", "B", "UP", "TID"]
-ignore = ["B008"]
+ignore = ["B008", "E501"]
 
 [lint.flake8-tidy-imports.banned-api]
 # Qdrant chỉ được dùng qua ChunkRepository / CurriculumRepository (một cửa, luôn có filter tenant)
@@ -16,4 +16,4 @@ ignore = ["B008"]
 "eval/**" = ["TID251"]
 
 [lint.isort]
-known-first-party = ["lt_shared", "tutor", "planner"]
+known-first-party = ["lt_shared", "tutor", "planner", "tests"]
