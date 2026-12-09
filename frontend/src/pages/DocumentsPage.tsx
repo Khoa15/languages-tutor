@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { QualityPanel } from '../components/QualityPanel'
 import { Button, Card, ErrorText, Field, Input, Select } from '../components/ui'
 import { API_BASE, api, del, patch, post } from '../lib/api'
 import { LEVELS, type DocumentItem, type KnowledgeItem, type Level } from '../lib/types'
@@ -48,7 +49,10 @@ export function DocumentsPage() {
   })
   const [pending, setPending] = useState<Pending[]>([])
   const fileInput = useRef<HTMLInputElement>(null)
-  const refresh = () => qc.invalidateQueries({ queryKey: ['documents'] })
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ['documents'] })
+    qc.invalidateQueries({ queryKey: ['documents-quality'] })
+  }
 
   async function onFiles(files: FileList | null) {
     if (!files) return
@@ -80,6 +84,8 @@ export function DocumentsPage() {
           Tutor chỉ dùng tài liệu và ngữ cảnh của riêng bạn. PDF, DOCX, TXT, MD, tối đa 500 MB mỗi file.
         </p>
       </header>
+
+      <QualityPanel />
 
       <Card
         title="Tải tài liệu lên"

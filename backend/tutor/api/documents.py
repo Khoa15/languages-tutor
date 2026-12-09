@@ -93,6 +93,23 @@ async def list_documents(user: CurrentUser = Depends(current_user)) -> dict:
     return {"documents": await svc.list_documents(user.id)}
 
 
+@router.get("/me/documents/quality")
+async def documents_quality(user: CurrentUser = Depends(current_user)) -> dict:
+    """How well the Tutor works with *your* documents: self-tests, answer scores, warnings, usage."""
+    from tutor.services import quality
+
+    return await quality.summary(user.id)
+
+
+@router.post("/me/documents/{doc_id}/evaluate", status_code=202)
+async def evaluate_document(doc_id: uuid.UUID, user: CurrentUser = Depends(current_user)) -> dict:
+    from tutor.services import quality
+
+    _limit(user, "doc_eval", 10, 3600)
+    await quality.request_document_eval(user.id, doc_id)
+    return {"queued": True}
+
+
 @router.get("/me/documents/{doc_id}")
 async def get_document(doc_id: uuid.UUID, user: CurrentUser = Depends(current_user)) -> dict:
     return await svc.get_document(user.id, doc_id)

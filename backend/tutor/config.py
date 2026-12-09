@@ -39,6 +39,8 @@ class Settings(BaseSettings):
 
     data_dir: str = "/data"
     run_workers: bool = True
+    # Share of document-based Tutor answers scored for the Documents quality panel (cost control).
+    answer_eval_sample_rate: float = 0.3
 
 
 @lru_cache

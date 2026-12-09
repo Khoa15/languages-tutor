@@ -89,3 +89,17 @@ async def reconcile(payload, owner, checkpoint, save_checkpoint):
                 )
             fixed += 1
     logger.info("reconcile_done", extra={"extra_fields": {"documents": len(docs), "reingest": fixed}})
+
+
+@handler("doc_eval")
+async def doc_eval(payload, owner, checkpoint, save_checkpoint):
+    from tutor.services import quality
+
+    await quality.evaluate_document(owner, payload["document_id"], int(payload["ingest_version"]))
+
+
+@handler("answer_eval")
+async def answer_eval(payload, owner, checkpoint, save_checkpoint):
+    from tutor.services import quality
+
+    await quality.evaluate_answer(owner, payload["message_id"])

@@ -230,6 +230,13 @@ async def run_turn(user_id: uuid.UUID, session_id: uuid.UUID, user_text: str, em
             except Exception:
                 logger.warning("interrupted_state_update_failed", exc_info=True)
         _active.pop(sid, None)
+    if saved and not interrupted:
+        from tutor.services import quality
+
+        try:
+            await quality.maybe_enqueue_answer_eval(user_id, saved["id"], tools_used)
+        except Exception:
+            logger.warning("answer_eval_enqueue_failed", exc_info=True)
     emit("done", {"message_id": saved["id"] if saved else None})
     return saved
 
