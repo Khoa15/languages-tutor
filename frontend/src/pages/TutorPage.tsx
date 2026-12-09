@@ -6,9 +6,10 @@ import { Markdown } from '../components/Markdown'
 import { Orb } from '../components/Orb'
 import { TodayStep } from '../components/TodayStep'
 import { Button, ErrorText } from '../components/ui'
-import { api, del, post } from '../lib/api'
+import { API_BASE, api, del, post } from '../lib/api'
 import { postStream } from '../lib/sse'
 import type { Card, ChatMessage, ChatSession, OrbState } from '../lib/types'
+import { VoiceClient } from '../lib/voice'
 
 type SessionDetail = ChatSession & { messages: ChatMessage[] }
 
@@ -29,6 +30,68 @@ export function TutorPage() {
   const [error, setError] = useState<unknown>(null)
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+  const voiceRef = useRef<VoiceClient | null>(null)
+  const [voiceOn, setVoiceOn] = useState(false)
+  const [level, setLevel] = useState(0)
+  const [latency, setLatency] = useState<Record<string, number> | null>(null)
+
+  useEffect(() => () => void voiceRef.current?.stop(), [])
+
+  async function toggleVoice() {
+    if (voiceRef.current) {
+      await voiceRef.current.stop()
+      voiceRef.current = null
+      setVoiceOn(false)
+      return
+    }
+    setError(null)
+    let sid = sessionId
+    const patchDraft = (fn: (m: ChatMessage) => ChatMessage) =>
+      setMessages((ms) => ms.map((m) => (m.id === 'pending' ? fn(m) : m)))
+    const client = new VoiceClient(
+      {
+        onState: setOrb,
+        onLevel: setLevel,
+        onReady: (id) => {
+          if (id !== sid) {
+            sid = id
+            qc.invalidateQueries({ queryKey: ['sessions'] })
+            navigate(`/tutor/${id}`)
+          }
+        },
+        onTranscript: (text) => {
+          const now = new Date().toISOString()
+          const base: ChatMessage = {
+            id: 'pending', role: 'assistant', content: '', modality: 'voice', interrupted: false, cards: [],
+            tools: [], rating: null, created_at: now, pending: true,
+          }
+          setMessages((ms) => [
+            ...ms.filter((m) => m.id !== 'pending'),
+            { ...base, id: 'user-' + now, role: 'user', content: text, pending: false },
+            base,
+          ])
+        },
+        onToken: (text) => patchDraft((m) => ({ ...m, content: m.content + text })),
+        onTurnEnd: ({ latency: lat, interrupted }) => {
+          if (lat) setLatency(lat)
+          if (interrupted) patchDraft((m) => ({ ...m, id: 'stopped-' + Date.now(), interrupted: true, pending: false }))
+          qc.invalidateQueries({ queryKey: ['session', sid] })
+        },
+        onError: (msg) => setError(new Error(msg)),
+      },
+      sessionId,
+    )
+    voiceRef.current = client
+    setVoiceOn(true)
+    try {
+      await client.start()
+    } catch (err) {
+      setError(err instanceof Error && err.name === 'NotAllowedError' ? new Error('Bạn cần cho phép dùng micro.') : err)
+      await client.stop()
+      voiceRef.current = null
+      setVoiceOn(false)
+    }
+  }
 
   useEffect(() => {
     if (detail.data) setMessages(detail.data.messages)
@@ -116,7 +179,7 @@ export function TutorPage() {
     if (id === sessionId) navigate('/tutor')
   }
 
-  const busy = abortRef.current !== null || messages.some((m) => m.pending)
+  const busy = abortRef.current !== null || (!voiceOn && messages.some((m) => m.pending))
 
   return (
     <div className="flex h-screen">
@@ -148,8 +211,19 @@ export function TutorPage() {
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col">
-        <div className="flex items-center justify-center border-b border-slate-200 bg-white py-3">
-          <Orb state={orb} size={72} />
+        <div className="flex items-center justify-center gap-6 border-b border-slate-200 bg-white py-3">
+          <Orb state={orb} level={level} size={72} />
+          <div className="flex flex-col items-start gap-1">
+            <Button variant={voiceOn ? 'danger' : 'secondary'} onClick={toggleVoice} disabled={busy && !voiceOn}>
+              {voiceOn ? 'Kết thúc gọi' : '🎙 Nói chuyện'}
+            </Button>
+            {voiceOn && (
+              <span className="text-xs text-slate-500">
+                Cứ nói tự nhiên, bạn có thể ngắt lời Tutor bất cứ lúc nào.
+                {latency?.first_audio_ms ? ` Độ trễ: ${(latency.first_audio_ms / 1000).toFixed(1)} s` : ''}
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex-1 space-y-4 overflow-y-auto p-6">
           {messages.length === 0 && (
@@ -211,6 +285,12 @@ function MessageView({ m, onRate }: { m: ChatMessage; onRate: (id: string, r: 1 
         ))}
         {!mine && persisted && (
           <div className="flex gap-1 text-xs text-slate-400">
+            <button
+              aria-label="Nghe"
+              onClick={() => void new Audio(`${API_BASE}/chat/messages/${m.id}/audio`).play().catch(() => undefined)}
+            >
+              🔊
+            </button>
             <button aria-label="Thích" className={m.rating === 1 ? 'text-emerald-600' : ''} onClick={() => onRate(m.id, 1)}>
               👍
             </button>

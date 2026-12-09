@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from lt_shared.logging import setup_logging
 from tutor import worker
 from tutor.agent import runtime
-from tutor.api import auth, chat, documents, health, internal, me, placement, roadmap
+from tutor.api import auth, chat, documents, health, internal, me, placement, roadmap, voice
 from tutor.config import get_settings
 from tutor.db import dispose_engine
 from tutor.errors import install_error_handlers
@@ -15,6 +15,7 @@ from tutor.ingest import pipeline
 from tutor.repositories import vectors
 from tutor.security import cookie_names, new_csrf_token
 from tutor.services import events, planner_client
+from tutor.services.models import close_speech
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,7 @@ async def lifespan(app: FastAPI):
     await events.stop()
     await planner_client.close()
     await vectors.close()
+    await close_speech()
     pipeline.shutdown_pool()
     await runtime.stop()
     await dispose_engine()
@@ -59,6 +61,7 @@ def create_app() -> FastAPI:
         chat.router,
         roadmap.router,
         documents.router,
+        voice.router,
     ):
         app.include_router(r, prefix="/api/v1")
 

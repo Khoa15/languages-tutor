@@ -50,5 +50,10 @@ cd backend && COOKIE_SECURE=false PUBLIC_ORIGIN=http://localhost:5173 uvicorn tu
 cd frontend && npm install && npm run dev
 ```
 
+Voice (bước 7): trình duyệt chạy Silero VAD (file model và WASM được `npm run build` chép vào `dist/vad/`).
+Vite dev server không cho nạp module từ `public/`, nên để thử voice cục bộ hãy dùng `npm run build && npx vite preview`
+(cùng proxy `/api`). Khi chưa có `OPENAI_API_KEY`, STT trả về một câu cố định và TTS phát một âm báo ngắn,
+đủ để thử luồng nói, ngắt lời (barge-in) và đo độ trễ. Âm thanh không được lưu.
+
 Test: `ruff check . && (cd backend && pytest) && (cd planner && pytest) && (cd frontend && npm test)`.
 Test backend cần Postgres đã chạy `infra/postgres/init.sh` (mật khẩu role mặc định trong test: `tutor_owner`, `tutor_app`, `planner_owner`, `planner_app`) và Qdrant ở `localhost:6333`.

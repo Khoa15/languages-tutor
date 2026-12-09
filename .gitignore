@@ -13,3 +13,4 @@ data/
 compose.override.yaml
 *.tsbuildinfo
 eval/reports/
+frontend/public/vad/
