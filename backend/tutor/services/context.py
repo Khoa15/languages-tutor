@@ -83,13 +83,17 @@ async def load_roadmap_context(user_id: uuid.UUID | str, level: str, language: s
 
 
 async def document_metadata(user_id: uuid.UUID | str) -> list[dict[str, Any]]:
-    """Metadata of ready documents for the Planner (title, topics, level, required). Filled in step 5."""
-    return []
+    """Metadata of ready documents for the Planner (title, topics, level, required); never content."""
+    from tutor.services import documents
+
+    return await documents.document_metadata(user_id)
 
 
 async def load_knowledge(user_id: uuid.UUID | str) -> list[dict[str, Any]]:
-    """Knowledge context entries the user enabled (style, role, rules). Filled in step 5."""
-    return []
+    """Knowledge context entries the user enabled (style, role, rules)."""
+    from tutor.services import documents
+
+    return await documents.list_knowledge(user_id, only_enabled=True)
 
 
 async def load_context(user_id: uuid.UUID | str, language: str = "en") -> dict[str, Any]:

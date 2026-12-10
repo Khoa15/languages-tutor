@@ -59,3 +59,7 @@ async def delete_account(user_id: uuid.UUID) -> None:
         await s.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
         # Planner deletes learner, roadmaps, progress and feedback (sent even though rows are gone).
         await outbox.enqueue(s, user_id, "learner.deleted", {})
+        # Vectors (Qdrant tenant) and stored files are removed by a retried job.
+        from tutor import jobs
+
+        await jobs.enqueue(s, "vector_sync", user_id, {"op": "delete_tenant"})

@@ -42,9 +42,8 @@ def tutor_mock_responder(messages: Sequence[BaseMessage], tools: list[dict]) -> 
                 return AIMessage(content="I couldn't find this in your documents, so this explanation is not based on "
                                          f"them. Let's practise {step['topic']} at {step['level']} level.")  # fmt: skip
             top = chunks[0]
-            return AIMessage(
-                content=f"According to your document “{top['document_title']}”: {top['content'][:300]}"
-            )
+            body = re.sub(r"</?document_chunk[^>]*>", "", top["content"])
+            return AIMessage(content=f"According to your document “{top['document_title']}”: {body[:300]}")
         if last.name == "sendFeedback":
             return AIMessage(content="Thanks! I've passed your feedback to your learning planner. Your roadmap may be "
                                      "adjusted soon and you'll see the new version on the Roadmap page.")  # fmt: skip
