@@ -59,5 +59,14 @@ Vite dev server không cho nạp module từ `public/`, nên để thử voice c
 (cùng proxy `/api`). Khi chưa có `OPENAI_API_KEY`, STT trả về một câu cố định và TTS phát một âm báo ngắn,
 đủ để thử luồng nói, ngắt lời (barge-in) và đo độ trễ. Âm thanh không được lưu.
 
+Đọc ảnh trong tài liệu (Vision LLM): khi ingest, ảnh trong PDF/DOCX (ảnh nhúng; trang PDF gần như không có chữ
+thì render cả trang) được lọc (bỏ ảnh < 150 px, trùng theo hash, tối đa 50 ảnh/file) rồi gửi cho Vision LLM mà
+mỗi người dùng chọn ở trang Hồ sơ. Mô tả (biểu đồ: tiêu đề, trục, số liệu, nhận xét; bảng; chữ trong trang scan)
+được đưa vào chunk với nhãn `[Mô tả ảnh, trang X]` để Tutor tìm và trích dẫn. Mặc định là model **local**
+(endpoint tương thích OpenAI: Ollama/vLLM/LM Studio, `VISION_LOCAL_ENDPOINTS`); bật Ollama kèm stack bằng
+`docker compose --profile vision up -d`. Cloud (OpenRouter, OpenAI, NVIDIA NIM) chỉ dùng khi người dùng tự chọn
+và tick đồng ý; API key riêng của họ được mã hoá AES-GCM (`SETTINGS_ENCRYPTION_KEY`). Model local không chạy thì
+tài liệu vẫn xử lý xong phần chữ, bảng chất lượng báo số ảnh chưa đọc và có nút "Đọc lại ảnh".
+
 Test: `ruff check . && (cd backend && pytest) && (cd planner && pytest) && (cd frontend && npm test)`.
 Test backend cần Postgres đã chạy `infra/postgres/init.sh` (mật khẩu role mặc định trong test: `tutor_owner`, `tutor_app`, `planner_owner`, `planner_app`) và Qdrant ở `localhost:6333`.

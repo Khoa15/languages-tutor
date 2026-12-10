@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { QualityPanel } from '../components/QualityPanel'
 import { Button, Card, ErrorText, Field, Input, Select } from '../components/ui'
 import { API_BASE, api, del, patch, post } from '../lib/api'
@@ -18,6 +19,7 @@ const STAGE_LABEL: Record<string, string> = {
   queued: 'trong hàng đợi',
   validating: 'kiểm tra file',
   extracting: 'đọc nội dung',
+  reading_images: 'đọc ảnh bằng Vision',
   embedding: 'lập chỉ mục',
 }
 const KIND_LABEL: Record<KnowledgeItem['kind'], string> = {
@@ -169,7 +171,21 @@ function DocumentRow({ doc, onChange }: { doc: DocumentItem; onChange: () => voi
             {busy && doc.stage ? ` (${STAGE_LABEL[doc.stage] ?? doc.stage}, ${doc.progress}%)` : ''}
             {doc.status === 'ready' ? ` · ${doc.chunk_count} đoạn` : ''}
           </p>
-          {doc.status === 'failed' && <p className="text-xs text-rose-600">{doc.error_message}</p>}
+          {doc.status === 'failed' && (
+            <p className="text-xs text-rose-600">
+              {doc.error_code === 'images_not_read' ? (
+                <>
+                  File không có chữ chọn được và chưa đọc được ảnh. Bật hoặc kiểm tra mục{' '}
+                  <Link to="/profile" className="underline">
+                    Đọc ảnh trong tài liệu
+                  </Link>{' '}
+                  ở trang Hồ sơ rồi bấm Thử lại.
+                </>
+              ) : (
+                doc.error_message
+              )}
+            </p>
+          )}
           {doc.topics.length > 0 && (
             <p className="mt-1 flex flex-wrap gap-1">
               {doc.topics.map((t) => (

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { PlacementTest } from '../components/PlacementTest'
+import { VisionSettingsCard } from '../components/VisionSettingsCard'
 import { Button, Card, ErrorText, Field, Input, Select } from '../components/ui'
 import { api, del, patch, post, put } from '../lib/api'
 import { LEVEL_LABELS, LEVELS, type Goal, type Level, type Profile, type VoiceSettings } from '../lib/types'
@@ -198,6 +199,8 @@ export function ProfilePage() {
           </div>
         </Card>
       )}
+
+      <VisionSettingsCard />
 
       <Card title="Tài khoản">
         <p className="mb-3 text-sm text-slate-600">

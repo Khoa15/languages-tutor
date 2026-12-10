@@ -256,6 +256,16 @@ async def retry_document(user_id, doc_id: uuid.UUID) -> dict:
         return to_public(await _get(s, doc_id))
 
 
+async def reprocess_document(user_id, doc_id: uuid.UUID) -> dict:
+    """Run the ingest again on a ready document, e.g. after turning on image reading (Vision)."""
+    async with user_session(user_id) as s:
+        row = await _get(s, doc_id)
+        if row.status != "ready":
+            raise ApiError(409, "not_ready", "Only ready documents can be processed again")
+        await _start_ingest(s, user_id, doc_id)
+        return to_public(await _get(s, doc_id))
+
+
 async def download_info(user_id, doc_id: uuid.UUID) -> tuple[str, str, str]:
     async with user_session(user_id) as s:
         row = await _get(s, doc_id)

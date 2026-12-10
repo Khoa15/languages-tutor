@@ -139,6 +139,12 @@ async def retry_document(doc_id: uuid.UUID, user: CurrentUser = Depends(current_
     return await svc.retry_document(user.id, doc_id)
 
 
+@router.post("/me/documents/{doc_id}/reprocess", status_code=202)
+async def reprocess_document(doc_id: uuid.UUID, user: CurrentUser = Depends(current_user)) -> dict:
+    _limit(user, "reprocess", 20, 3600)
+    return await svc.reprocess_document(user.id, doc_id)
+
+
 @router.get("/me/documents/{doc_id}/download")
 async def download(doc_id: uuid.UUID, user: CurrentUser = Depends(current_user)) -> FileResponse:
     path, filename, mime = await svc.download_info(user.id, doc_id)

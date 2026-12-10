@@ -1,6 +1,6 @@
 """8-step ingest pipeline for one document (job `ingest`).
 
-1 receive  2 validate  3 extract  4 clean + label  5 chunk  6 embed (batches of 64, checkpointed)
+1 receive  2 validate  3 extract (+ 3b images read by the user's Vision LLM)  4 clean + label  5 chunk  6 embed (batches of 64, checkpointed)
 7 index (Postgres chunks, then Qdrant upsert wait=true; ids are deterministic so re-runs never
 duplicate)  8 ready only when #points == #chunks; Planner gets metadata only."""
 
@@ -23,7 +23,7 @@ from tutor.db import user_session
 from tutor.ingest import extract as ex
 from tutor.ingest.chunking import chunk
 from tutor.repositories.vectors import repo as vector_repo
-from tutor.services import events, outbox
+from tutor.services import events, outbox, vision
 from tutor.services.llm import cheap_json
 from tutor.services.models import embedder
 from tutor.services.usage import record_usage
@@ -155,10 +155,34 @@ async def run(job_payload: dict, owner_user_id: str, checkpoint: dict | None, sa
         shutdown_pool()  # a crashed extractor (e.g. hit the memory cap) must not poison later jobs
         raise
 
+    # 3b. images -> Vision LLM (local by default; cloud only with the user's consent). A missing or
+    # failing vision model never fails the document: text is ingested, images are reported.
+    ck: dict[str, Any] = dict(checkpoint or {}) if (checkpoint or {}).get("version") == version else {}
+    ck["version"] = version
+    resumed = "vision_stats" in ck  # chunks may already be written: reuse exactly the same descriptions
+    if any(e.kind == "image" for e in extracted.elements):
+        await _stage(uid, doc_id, "reading_images", 18)
+
+    async def vision_progress(done: int, total: int) -> None:
+        await _stage(uid, doc_id, "reading_images", 18 + int(10 * done / max(1, total)))
+
+    image_stats = await vision.describe_images(uid, extracted, ck.setdefault("vision", {}),
+                                               allow_calls=not resumed, on_progress=vision_progress)  # fmt: skip
+    if resumed:
+        image_stats = ck["vision_stats"]
+    else:
+        ck["vision_stats"] = image_stats
+        await save_checkpoint(ck)
+    if not extracted.elements:
+        if image_stats.get("images_not_read") or image_stats.get("images_failed"):
+            raise ex.IngestError("images_not_read", "The file has no selectable text and its images could not be "
+                                 "read: turn on image reading (Vision) in your profile, then retry")  # fmt: skip
+        raise ex.IngestError("no_text", "No text could be extracted")
+
     pages_with_text = {e.page for e in extracted.elements if e.page is not None and e.text.strip()}
     stats = {"pages": extracted.pages, "chars": sum(len(e.text) for e in extracted.elements),
              "empty_pages": max(0, extracted.pages - len(pages_with_text)) if extracted.pages else 0,
-             "tables": sum(1 for e in extracted.elements if e.kind == "table")}  # fmt: skip
+             "tables": sum(1 for e in extracted.elements if e.kind == "table"), **image_stats}  # fmt: skip
 
     # 4. labels + language
     sample = "\n".join(e.text for e in extracted.elements[:40])
@@ -174,9 +198,7 @@ async def run(job_payload: dict, owner_user_id: str, checkpoint: dict | None, sa
     emb = embedder()
     vrepo = vector_repo()
     await vrepo.ensure_collection()
-    done_batches = (
-        (checkpoint or {}).get("batches_done", 0) if (checkpoint or {}).get("version") == version else 0
-    )
+    done_batches = ck.get("batches_done", 0)
     if done_batches == 0:
         async with user_session(uid) as s:
             await s.execute(text("DELETE FROM document_chunks WHERE document_id = :d AND ingest_version = :v"),
@@ -213,7 +235,8 @@ async def run(job_payload: dict, owner_user_id: str, checkpoint: dict | None, sa
                            input_tokens=sum(c.token_count for c in batch))  # fmt: skip
         await vrepo.upsert(uid, [(chunk_id(doc_id, version, c.seq), v, payload_base | {"seq": c.seq})
                                  for c, v in zip(batch, vectors, strict=True)])  # fmt: skip
-        await save_checkpoint({"version": version, "batches_done": bi + 1})
+        ck["batches_done"] = bi + 1
+        await save_checkpoint(ck)
 
     # 8. ready only if every chunk has its point; then switch versions atomically for search
     n_points = await vrepo.count(uid, doc_id, version)
