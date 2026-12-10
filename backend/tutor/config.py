@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-insecure-secret-change-me-0123456789"
     access_token_minutes: int = 15
     refresh_token_days: int = 30
+    register_max_per_ip_hour: int = 10
 
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str | None = None

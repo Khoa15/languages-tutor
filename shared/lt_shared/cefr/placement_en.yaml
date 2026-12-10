@@ -1,0 +1,89 @@
+# Ngân hàng câu hỏi bài test xếp level 5 câu (tự soạn).
+# Thứ tự slot: grammar, vocabulary, reading, reading, writing. Mỗi level có 1 câu cho mỗi slot.
+# answer là chỉ số (0-based) của lựa chọn đúng; CHỈ lưu ở backend, không gửi xuống client.
+slots: [grammar, vocabulary, reading, reading2, writing]
+items:
+  A1:
+    grammar: {prompt: "She ___ a teacher.", options: [are, is, am, be], answer: 1}
+    vocabulary: {prompt: "Which word is a colour?", options: [table, green, run, happy], answer: 1}
+    reading:
+      passage: "Hi, I'm Tom. I live in London with my sister. I have a cat called Max."
+      prompt: "Who does Tom live with?"
+      options: [his cat only, his sister, his parents, alone]
+      answer: 1
+    reading2:
+      passage: "CAFE — Open 8:00 to 18:00. Closed on Sunday."
+      prompt: "When is the cafe closed?"
+      options: [Monday, Saturday, Sunday, every evening at 20:00]
+      answer: 2
+    writing: {prompt: "Write 2–3 sentences about yourself: your name, where you live and what you like."}
+  A2:
+    grammar: {prompt: "Yesterday we ___ to the cinema.", options: [go, goes, went, going], answer: 2}
+    vocabulary: {prompt: "You buy medicine at the ___.", options: [pharmacy, library, garage, stadium], answer: 0}
+    reading:
+      passage: "The train to Oxford leaves at 9:15 from platform 4. Passengers for Reading should change at Didcot."
+      prompt: "Where should passengers for Reading change trains?"
+      options: [Oxford, platform 4, Didcot, Reading]
+      answer: 2
+    reading2:
+      passage: "Dear Anna, thank you for the lovely flowers. I'm feeling much better now and I'll be back at work on Monday. Love, Kate"
+      prompt: "Why did Kate write to Anna?"
+      options: [to invite her to a party, to say thank you, to ask for help at work, to cancel a meeting]
+      answer: 1
+    writing: {prompt: "Write 3–4 sentences about what you did last weekend."}
+  B1:
+    grammar: {prompt: "I ___ in this company since 2019.", options: [work, am working, have worked, worked], answer: 2}
+    vocabulary: {prompt: "If you ___ a job, you formally ask to be considered for it.", options: [apply for, look after, give up, turn down], answer: 0}
+    reading:
+      passage: "Although remote work saves commuting time, many employees say they miss informal conversations with colleagues, which often lead to new ideas."
+      prompt: "What do many remote employees miss?"
+      options: [commuting, informal talks with colleagues, having more free time, working alone]
+      answer: 1
+    reading2:
+      passage: "The library will extend its opening hours during the exam period, but the computer room will close at 8 pm as usual."
+      prompt: "What will NOT change during the exam period?"
+      options: [the library's opening hours, the computer room's closing time, the exam dates, the number of computers]
+      answer: 1
+    writing: {prompt: "Write a short email (4–5 sentences) to a colleague explaining why you will be late for a meeting and suggesting a new time."}
+  B2:
+    grammar: {prompt: "If she had left earlier, she ___ the flight.", options: [wouldn't miss, won't miss, wouldn't have missed, didn't miss], answer: 2}
+    vocabulary: {prompt: "The two companies finally ___ an agreement after months of negotiation.", options: [made up, reached, took over, came across], answer: 1}
+    reading:
+      passage: "Critics argue that the new policy, while well-intentioned, places a disproportionate burden on small businesses, which lack the resources of larger firms to absorb compliance costs."
+      prompt: "What is the critics' main concern?"
+      options: [The policy has bad intentions., Small businesses are affected unfairly., Large firms will pay more tax., Compliance is too easy.]
+      answer: 1
+    reading2:
+      passage: "Initial trials were promising; however, the researchers caution that the sample was small and the results need to be replicated before any firm conclusions can be drawn."
+      prompt: "What is the researchers' attitude?"
+      options: [confident the results are final, cautious about the results, disappointed by the trials, critical of other researchers]
+      answer: 1
+    writing: {prompt: "In 5–6 sentences, give your opinion on whether companies should allow employees to work from home permanently. Give reasons."}
+  C1:
+    grammar: {prompt: "Not only ___ the deadline, but they also exceeded the budget.", options: [they missed, did they miss, they did miss, missed they], answer: 1}
+    vocabulary: {prompt: "Her argument was so ___ that even her opponents were persuaded.", options: [cogent, tentative, superfluous, ambivalent], answer: 0}
+    reading:
+      passage: "The author concedes that automation has displaced certain jobs, yet contends that framing it purely as a threat obscures its capacity to augment, rather than replace, skilled human labour."
+      prompt: "What does the author mainly argue?"
+      options: [Automation only destroys jobs., Automation can enhance skilled work., Skilled workers should resist automation., Automation is not happening.]
+      answer: 1
+    reading2:
+      passage: "Ostensibly a memoir, the book reads more as a meditation on memory itself — on how recollection reshapes, and at times fabricates, the past it purports to record."
+      prompt: "According to the reviewer, the book is mainly about..."
+      options: [the author's childhood events, the unreliability and nature of memory, how to write a memoir, historical accuracy]
+      answer: 1
+    writing: {prompt: "Write a short paragraph (6–8 sentences) proposing a new initiative to your team, anticipating one objection and responding to it."}
+  C2:
+    grammar: {prompt: "Little ___ that the decision would have such far-reaching consequences.", options: [they realised, did they realise, they did realise, realised they], answer: 1}
+    vocabulary: {prompt: "His apology seemed ___, offered more to placate critics than out of genuine remorse.", options: [perfunctory, meticulous, effusive, candid], answer: 0}
+    reading:
+      passage: "To dismiss the treaty as mere window-dressing would be to underestimate the subtle normative pressure such instruments exert, even when their enforcement mechanisms are, by design, toothless."
+      prompt: "What is the writer's view of the treaty?"
+      options: [It is purely symbolic and useless., It has real influence despite weak enforcement., It has strong enforcement mechanisms., It should be abandoned.]
+      answer: 1
+    reading2:
+      passage: "Her prose eschews ornamentation; its power lies in what is withheld, the reader left to infer the grief the narrator never names."
+      prompt: "How does the writer create emotional effect?"
+      options: [through elaborate description, through what is left unsaid, by naming emotions directly, through humour]
+      answer: 1
+    writing: {prompt: "Write a concise, persuasive paragraph (6–8 sentences) arguing for or against the claim that 'efficiency has become the enemy of creativity in modern workplaces'."}
