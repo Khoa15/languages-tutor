@@ -59,7 +59,34 @@ const WARNINGS: Record<DocumentQuality["warnings"][number], string> = {
     "File có vẻ là PDF scan (ít chữ chọn được). Tutor có thể bỏ sót nội dung; nên tải bản có chữ hoặc dán văn bản.",
   empty_pages: "Nhiều trang không đọc được chữ (ảnh, biểu đồ).",
   little_text: "Tài liệu có rất ít chữ nên Tutor ít thông tin để dùng.",
+  images_not_read:
+    "Chưa đọc được ảnh (biểu đồ, bảng, trang scan) vì không kết nối được model Vision. Kiểm tra model trong Hồ sơ rồi bấm “Đọc lại ảnh”.",
+  images_vision_off:
+    "Ảnh trong tài liệu chưa được đọc vì tính năng đọc ảnh đang tắt hoặc chưa đồng ý dùng cloud (Hồ sơ → Đọc ảnh trong tài liệu).",
+  images_failed: "Một số ảnh model Vision không mô tả được, Tutor sẽ không dùng nội dung của chúng.",
+  images_over_limit: "Tài liệu có hơn 50 ảnh, chỉ 50 ảnh đầu tiên được đọc.",
 };
+
+const VISION_PROVIDER: Record<string, string> = {
+  local: "model local",
+  openrouter: "OpenRouter",
+  openai: "OpenAI",
+  nim: "NVIDIA NIM",
+  mock: "mock",
+};
+
+function imageSummary(s: DocumentQuality["stats"]): string | null {
+  if (!s.images_found) return null;
+  const parts = [`${s.images_described ?? 0}/${s.images_kept ?? 0} ảnh đã đọc`];
+  if (s.images_failed) parts.push(`${s.images_failed} lỗi`);
+  if (s.images_not_read) parts.push(`${s.images_not_read} chưa đọc`);
+  const skipped = (s.images_small ?? 0) + (s.images_duplicate ?? 0);
+  if (skipped) parts.push(`${skipped} bỏ qua (nhỏ/trùng)`);
+  if (s.images_over_limit) parts.push(`${s.images_over_limit} vượt giới hạn`);
+  if (s.vision_provider)
+    parts.push(`bằng ${VISION_PROVIDER[s.vision_provider] ?? s.vision_provider}${s.vision_model ? ` (${s.vision_model})` : ""}`);
+  return parts.join(" · ");
+}
 
 const pct = (v: number | null | undefined) =>
   v === null || v === undefined ? "–" : `${Math.round(v * 100)}%`;
@@ -134,7 +161,16 @@ function DocRow({ d }: { d: DocumentQuality }) {
         2500,
       ),
   });
+  const reprocess = useMutation({
+    mutationFn: () => post(`/me/documents/${d.document_id}/reprocess`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["documents"] });
+      qc.invalidateQueries({ queryKey: ["documents-quality"] });
+    },
+  });
   const st = d.self_test;
+  const images = imageSummary(d.stats);
+  const canReread = d.warnings.some((w) => w === "images_not_read" || w === "images_vision_off");
   return (
     <li className="py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -178,6 +214,17 @@ function DocRow({ d }: { d: DocumentQuality }) {
               {WARNINGS[w]}
             </li>
           ))}
+          {canReread && (
+            <li>
+              <button
+                className="text-xs text-indigo-600 hover:underline disabled:opacity-50"
+                disabled={reprocess.isPending || reprocess.isSuccess}
+                onClick={() => reprocess.mutate()}
+              >
+                {reprocess.isSuccess ? "Đang xử lý lại…" : "Đọc lại ảnh"}
+              </button>
+            </li>
+          )}
         </ul>
       )}
       {open && (
@@ -186,6 +233,7 @@ function DocRow({ d }: { d: DocumentQuality }) {
             {d.stats.pages ? `${d.stats.pages} trang · ` : ""}
             {d.stats.chars?.toLocaleString("vi-VN") ?? "–"} ký tự ·{" "}
             {d.stats.chunks} đoạn
+            {images ? ` · ${images}` : ""}
             {st
               ? ` · MRR ${st.mrr.toFixed(2)} · kiểm tra bằng ${st.method === "llm" ? "AI" : "quy tắc"}`
               : ""}

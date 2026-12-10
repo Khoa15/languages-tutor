@@ -58,6 +58,14 @@ def extraction_warnings(ext: str, stats: dict, chunk_count: int) -> list[str]:
         w.append("empty_pages")
     if chars < 300 or chunk_count < 1:
         w.append("little_text")
+    # images (charts, tables, scanned pages) read by the user's Vision LLM
+    if stats.get("images_not_read"):
+        w.append("images_vision_off" if stats.get("vision_status") in ("disabled", "no_consent", "no_key",
+                                                                       "not_configured") else "images_not_read")
+    if stats.get("images_failed"):
+        w.append("images_failed")
+    if stats.get("images_over_limit"):
+        w.append("images_over_limit")
     return w
 
 

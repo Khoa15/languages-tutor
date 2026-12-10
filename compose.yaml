@@ -48,6 +48,16 @@ services:
       EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
       STT_MODEL: ${STT_MODEL:-mock}
       TTS_MODEL: ${TTS_MODEL:-mock}
+      # Vision LLM đọc ảnh trong tài liệu. Mặc định local (service ollama bên dưới, profile "vision").
+      VISION_DEFAULT_PROVIDER: ${VISION_DEFAULT_PROVIDER:-local}
+      VISION_LOCAL_ENDPOINTS: ${VISION_LOCAL_ENDPOINTS:-http://ollama:11434/v1}
+      VISION_LOCAL_MODEL: ${VISION_LOCAL_MODEL:-qwen2.5vl:7b}
+      VISION_OPENROUTER_MODEL: ${VISION_OPENROUTER_MODEL:-qwen/qwen2.5-vl-72b-instruct}
+      VISION_OPENAI_MODEL: ${VISION_OPENAI_MODEL:-gpt-4.1-mini}
+      VISION_NIM_MODEL: ${VISION_NIM_MODEL:-meta/llama-3.2-11b-vision-instruct}
+      VISION_TIMEOUT_S: ${VISION_TIMEOUT_S:-180}
+      VISION_CONCURRENCY: ${VISION_CONCURRENCY:-2}
+      SETTINGS_ENCRYPTION_KEY: ${SETTINGS_ENCRYPTION_KEY:-}
       DATA_DIR: /data
     volumes:
       - tutor-files:/data
@@ -128,7 +138,29 @@ services:
     restart: unless-stopped
     networks: [internal]
 
+  # Vision LLM local (mặc định của tính năng đọc ảnh). Bật: docker compose --profile vision up -d
+  # Lần đầu tự tải model VISION_LOCAL_MODEL (~6 GB). Không có service này thì tài liệu vẫn được xử lý
+  # phần chữ, ảnh được báo "chưa đọc" trong bảng chất lượng. Có GPU NVIDIA: xem compose.override.yaml.example.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["vision"]
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["ollama serve & sleep 5 && ollama pull \"$${VISION_LOCAL_MODEL}\" ; wait"]
+    environment:
+      VISION_LOCAL_MODEL: ${VISION_LOCAL_MODEL:-qwen2.5vl:7b}
+      OLLAMA_KEEP_ALIVE: 30m
+    volumes:
+      - ollama-models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
 volumes:
+  ollama-models:
   pg-data:
   qdrant-data:
   tutor-files:

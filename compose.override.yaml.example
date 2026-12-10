@@ -13,3 +13,9 @@ services:
     ports: ["127.0.0.1:5432:5432"]
   qdrant:
     ports: ["127.0.0.1:6333:6333"]
+  # Vision local trên GPU NVIDIA (cần nvidia-container-toolkit), dùng với --profile vision
+  # ollama:
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices: [{driver: nvidia, count: all, capabilities: [gpu]}]

@@ -37,6 +37,22 @@ class Settings(BaseSettings):
     stt_model: str = "mock"
     tts_model: str = "mock"
 
+    # --- Vision LLM: read images in documents (charts, tables, scanned pages) ---
+    # Default for users who never opened the setting: local (the image never leaves the server).
+    vision_default_provider: str = "local"  # local | openrouter | openai | nim | mock
+    # Local OpenAI-compatible endpoints a user may pick (Ollama/vLLM/LM Studio), comma separated.
+    # Operator-controlled on purpose: a user-typed URL would let anyone make tutor-api call internal hosts.
+    vision_local_endpoints: str = "http://ollama:11434/v1"
+    vision_local_model: str = "qwen2.5vl:7b"
+    vision_openrouter_model: str = "qwen/qwen2.5-vl-72b-instruct"
+    vision_openai_model: str = "gpt-4.1-mini"
+    vision_nim_model: str = "meta/llama-3.2-11b-vision-instruct"
+    vision_timeout_s: float = 180.0
+    vision_concurrency: int = 2
+    vision_doc_budget_s: int = 1800  # per document; images left after this stay "not read"
+    # Key for encrypting secrets users save (their own cloud API keys). Empty: derived from JWT_SECRET.
+    settings_encryption_key: str = ""
+
     data_dir: str = "/data"
     run_workers: bool = True
     # Share of document-based Tutor answers scored for the Documents quality panel (cost control).

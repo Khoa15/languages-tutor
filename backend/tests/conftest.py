@@ -9,6 +9,7 @@ os.environ.setdefault("RUN_WORKERS", "false")
 os.environ.setdefault("COOKIE_SECURE", "false")
 os.environ.setdefault("PUBLIC_ORIGIN", "http://testserver")
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
+os.environ.setdefault("VISION_LOCAL_ENDPOINTS", "http://127.0.0.1:9/v1,http://127.0.0.1:10/v1")  # nothing listens: "local model down"
 os.environ.setdefault("DATA_DIR", "/tmp/lt-test-data")
 os.environ.setdefault("REGISTER_MAX_PER_IP_HOUR", "100000")
 

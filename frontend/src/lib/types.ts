@@ -213,8 +213,34 @@ export interface DocumentQuality {
     checked_at: string
   } | null
   self_test_pending: boolean
-  warnings: ('scan_suspected' | 'empty_pages' | 'little_text')[]
-  stats: { pages?: number; chars?: number; empty_pages?: number; tables?: number; chunks: number }
+  warnings: (
+    | 'scan_suspected'
+    | 'empty_pages'
+    | 'little_text'
+    | 'images_not_read'
+    | 'images_vision_off'
+    | 'images_failed'
+    | 'images_over_limit'
+  )[]
+  stats: {
+    pages?: number
+    chars?: number
+    empty_pages?: number
+    tables?: number
+    chunks: number
+    images_found?: number
+    images_kept?: number
+    images_described?: number
+    images_failed?: number
+    images_not_read?: number
+    images_small?: number
+    images_duplicate?: number
+    images_over_limit?: number
+    images_unreadable?: number
+    vision_status?: VisionStatus
+    vision_provider?: VisionProviderId | null
+    vision_model?: string | null
+  }
   uses_30d: number
   last_used: string | null
   answers: { count: number; faithfulness: number | null }
@@ -232,4 +258,32 @@ export interface QualitySummary {
   }
   documents: DocumentQuality[]
   low_answers: { message_id: string; question: string | null; faithfulness: number; created_at: string }[]
+}
+
+export type VisionProviderId = 'local' | 'openrouter' | 'openai' | 'nim' | 'mock'
+export type VisionStatus =
+  | 'none'
+  | 'ok'
+  | 'partial'
+  | 'unavailable'
+  | 'timeout'
+  | 'disabled'
+  | 'no_consent'
+  | 'no_key'
+  | 'not_configured'
+
+export interface VisionSettings {
+  enabled: boolean
+  provider: Exclude<VisionProviderId, 'mock'>
+  model: string | null
+  effective_model: string
+  local_endpoint: string | null
+  has_api_key: boolean
+  api_key_hint: string | null
+  cloud_consent: boolean
+  cloud_consent_at: string | null
+  options: {
+    local_endpoints: string[]
+    providers: { id: Exclude<VisionProviderId, 'mock'>; label: string; cloud: boolean; default_model: string; server_key: boolean }[]
+  }
 }

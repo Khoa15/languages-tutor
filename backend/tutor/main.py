@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from lt_shared.logging import setup_logging
 from tutor import worker
 from tutor.agent import runtime
-from tutor.api import auth, chat, documents, health, internal, me, placement, roadmap, voice
+from tutor.api import auth, chat, documents, health, internal, me, placement, roadmap, vision, voice
 from tutor.config import get_settings
 from tutor.db import dispose_engine
 from tutor.errors import install_error_handlers
@@ -62,6 +62,7 @@ def create_app() -> FastAPI:
         roadmap.router,
         documents.router,
         voice.router,
+        vision.router,
     ):
         app.include_router(r, prefix="/api/v1")
 
