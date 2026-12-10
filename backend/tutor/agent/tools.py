@@ -67,5 +67,41 @@ async def create_short_question(
     return json.dumps({"card_shown": True, "question_id": card["id"]})
 
 
+@tool("getRoadmap")
+async def get_roadmap(state: Annotated[dict, InjectedState], refresh: bool = False) -> str:
+    """Get the learner's current roadmap: version, current milestone and the next step to teach (skill, topic, level, activity, objectives, CEFR description). Read-only: you cannot change the roadmap."""
+    from tutor.services import roadmap
+
+    snap = await roadmap.get_for_tool(state["user_id"], state.get("language", "en"), refresh)
+    if snap["status"] in ("none", "pending") and not snap["roadmap"]:
+        return json.dumps(
+            {
+                "status": "being_prepared",
+                "note": "No roadmap yet; teach from the CEFR description of the level.",
+            }
+        )
+    current = None
+    if snap["roadmap"] and snap["next_step"]:
+        current = next((m["title"] for m in snap["roadmap"]["milestones"]
+                        if any(s["id"] == snap["next_step"]["id"] for s in m["steps"])), None)  # fmt: skip
+    return json.dumps({"status": snap["status"], "version": snap["version"], "current_milestone": current,
+                       "next_step": snap["next_step"]}, ensure_ascii=False)  # fmt: skip
+
+
+@tool("sendFeedback")
+async def send_feedback(
+    category: Literal["pace", "difficulty", "topic", "goal", "other"],
+    message: Annotated[str, Field(min_length=3, max_length=1000)],
+    state: Annotated[dict, InjectedState],
+    step_id: str | None = None,
+) -> str:
+    """Forward the learner's confirmed feedback about their learning path (pace, difficulty, topics, goal) to the planner. Only call after the learner confirmed your summary. The planner decides whether to change the roadmap."""
+    from tutor.services import roadmap
+
+    out = await roadmap.create_feedback(state["user_id"], state.get("session_id"), category, message, step_id,
+                                        state.get("language", "en"))  # fmt: skip
+    return json.dumps(out)
+
+
 def tutor_tools() -> list:
-    return [profile_users, create_conversation, create_short_question]
+    return [profile_users, get_roadmap, create_conversation, create_short_question, send_feedback]

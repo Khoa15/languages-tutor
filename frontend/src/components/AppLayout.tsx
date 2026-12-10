@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, NavLink, Outlet, useNavigate } from 'react-router'
 import { post } from '../lib/api'
 import { useMe } from '../lib/auth'
+import { useUserEvents } from '../lib/events'
 
 const links = [
   { to: '/tutor', label: 'AI Tutor' },
@@ -37,6 +38,19 @@ export function NavBar({ onLogout }: { onLogout?: () => void }) {
   )
 }
 
+function Toasts() {
+  const toasts = useUserEvents()
+  return (
+    <div className="fixed right-4 bottom-4 z-50 space-y-2" aria-live="polite">
+      {toasts.map((t) => (
+        <div key={t.id} className="rounded-md bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+          {t.text}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function AppLayout() {
   const me = useMe()
   const qc = useQueryClient()
@@ -57,6 +71,7 @@ export function AppLayout() {
       <main className="min-w-0 flex-1">
         <Outlet />
       </main>
+      <Toasts />
     </div>
   )
 }

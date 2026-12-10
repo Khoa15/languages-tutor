@@ -24,3 +24,15 @@ async def app():
 async def client(app):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as c:
         yield c
+
+
+os.environ.setdefault("SERVICE_TOKEN", "test-service-token")
+os.environ.setdefault("WEBHOOK_SECRET", "test-webhook-secret")
+
+TOKEN = {"X-Service-Token": "test-service-token"}
+
+
+@pytest.fixture
+async def api(app):
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://planner", headers=TOKEN) as c:
+        yield c

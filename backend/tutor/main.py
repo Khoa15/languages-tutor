@@ -5,12 +5,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from lt_shared.logging import setup_logging
+from tutor import worker
 from tutor.agent import runtime
-from tutor.api import auth, chat, health, me, placement
+from tutor.api import auth, chat, health, internal, me, placement, roadmap
 from tutor.config import get_settings
 from tutor.db import dispose_engine
 from tutor.errors import install_error_handlers
 from tutor.security import cookie_names, new_csrf_token
+from tutor.services import events, planner_client
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +26,13 @@ async def lifespan(app: FastAPI):
 
         await asyncio.to_thread(upgrade)
     await runtime.start()
+    events.start()
+    if settings.run_workers:
+        worker.start()
     yield
+    await worker.stop()
+    await events.stop()
+    await planner_client.close()
     await runtime.stop()
     await dispose_engine()
 
@@ -38,7 +46,8 @@ def create_app() -> FastAPI:
         openapi_url="/api/v1/openapi.json",
     )
     install_error_handlers(app)
-    for r in (health.router, auth.router, me.router, placement.router, chat.router):
+    app.include_router(internal.router)
+    for r in (health.router, auth.router, me.router, placement.router, chat.router, roadmap.router):
         app.include_router(r, prefix="/api/v1")
 
     @app.middleware("http")

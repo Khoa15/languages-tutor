@@ -57,8 +57,34 @@ def fallback_next_step(level: str, language: str = "en") -> dict[str, Any]:
 
 
 async def load_roadmap_context(user_id: uuid.UUID | str, level: str, language: str = "en") -> dict[str, Any]:
-    """Overridden in step 4 to read the roadmap snapshot synced from Planner."""
-    return {"version": None, "milestone": None, "next_step": fallback_next_step(level, language)}
+    """Roadmap snapshot synced from the Planner; CEFR fallback when there is none yet."""
+    async with user_session(user_id) as s:
+        snap = (
+            await s.execute(text("SELECT * FROM roadmap_snapshots WHERE language_code = :l"), {"l": language})
+        ).first()
+    if snap is None or snap.roadmap is None or snap.next_step is None:
+        status = snap.status if snap else "none"
+        return {
+            "version": None,
+            "milestone": None,
+            "status": status,
+            "next_step": fallback_next_step(level, language),
+        }
+    milestone = next(
+        (
+            m["title"]
+            for m in snap.roadmap["milestones"]
+            if any(st["id"] == snap.next_step["id"] for st in m["steps"])
+        ),
+        None,
+    )
+    return {"version": snap.version, "milestone": milestone, "status": snap.status,
+            "next_step": snap.next_step | {"source": "roadmap"}}  # fmt: skip
+
+
+async def document_metadata(user_id: uuid.UUID | str) -> list[dict[str, Any]]:
+    """Metadata of ready documents for the Planner (title, topics, level, required). Filled in step 5."""
+    return []
 
 
 async def load_knowledge(user_id: uuid.UUID | str) -> list[dict[str, Any]]:

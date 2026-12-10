@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router'
 import { CardView } from '../components/Cards'
 import { Markdown } from '../components/Markdown'
 import { Orb } from '../components/Orb'
+import { TodayStep } from '../components/TodayStep'
 import { Button, ErrorText } from '../components/ui'
 import { api, del, post } from '../lib/api'
 import { postStream } from '../lib/sse'
@@ -184,6 +185,7 @@ export function TutorPage() {
           )}
         </form>
       </section>
+      <TodayStep />
     </div>
   )
 }
