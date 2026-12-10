@@ -69,7 +69,9 @@ class FeedbackAccepted(BaseModel):
 
 class ProgressEvent(BaseModel):
     event_id: str
-    type: Literal["question_answered", "conversation_finished", "step_completed", "session_finished"]
+    type: Literal[
+        "question_answered", "conversation_finished", "writing_assessed", "step_completed", "session_finished"
+    ]
     language: str = "en"
     step_id: str | None = None
     occurred_at: datetime

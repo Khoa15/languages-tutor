@@ -15,8 +15,8 @@ from tutor.services.usage import record_usage
 logger = logging.getLogger(__name__)
 
 
-def cheap_is_mock() -> bool:
-    return parse_spec(get_settings().llm_cheap, provider_keys()).is_mock
+def cheap_is_mock(model_spec: str | None = None) -> bool:
+    return parse_spec(model_spec or get_settings().llm_cheap, provider_keys()).is_mock
 
 
 def _extract_json(text: str) -> dict:
@@ -28,18 +28,23 @@ def _extract_json(text: str) -> dict:
     return json.loads(text[start : end + 1])
 
 
-async def cheap_json(user_id: uuid.UUID, system: str, prompt: str) -> dict | None:
-    """Ask the cheap model for a JSON object. Returns None on any failure (callers fall back)."""
-    if cheap_is_mock():
-        return None
+async def cheap_json(
+    user_id: uuid.UUID, system: str, prompt: str, *, model_spec: str | None = None, timeout: int = 30
+) -> dict | None:
+    """Ask a model (the cheap one unless model_spec is given) for a JSON object.
+
+    Returns None on any failure (callers fall back)."""
     s = get_settings()
-    model = chat_model(s.llm_cheap, provider_keys(), temperature=0.3, timeout=30)
+    model_spec = model_spec or s.llm_cheap
+    if cheap_is_mock(model_spec):
+        return None
+    model = chat_model(model_spec, provider_keys(), temperature=0.3, timeout=timeout)
     try:
         out = await model.ainvoke(
             [SystemMessage(system + "\nReply with a single JSON object only."), HumanMessage(prompt)]
         )
         usage = getattr(out, "usage_metadata", None) or {}
-        spec = parse_spec(s.llm_cheap, provider_keys())
+        spec = parse_spec(model_spec, provider_keys())
         await record_usage(user_id, "cheap", spec.provider, spec.model, usage.get("input_tokens", 0),
                            usage.get("output_tokens", 0))  # fmt: skip
         return _extract_json(str(out.content))
