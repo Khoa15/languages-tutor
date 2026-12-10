@@ -23,6 +23,15 @@ def alembic_config(url: str | None = None) -> Config:
 
 def upgrade(url: str | None = None) -> None:
     command.upgrade(alembic_config(url), "head")
+    setup_checkpointer(url)
+
+
+def setup_checkpointer(url: str | None = None) -> None:
+    """Create LangGraph checkpointer tables as the owner role (app role gets DML via default privileges)."""
+    from langgraph.checkpoint.postgres import PostgresSaver
+
+    with PostgresSaver.from_conn_string(url or get_settings().migration_database_url) as saver:
+        saver.setup()
 
 
 if __name__ == "__main__":

@@ -62,3 +62,56 @@ export interface VoiceSettings {
   speed: number
   autoplay: boolean
 }
+
+export interface ChatSession {
+  id: string
+  title: string
+  language: string
+  created_at: string
+  last_message_at: string | null
+}
+
+export interface ConversationCard {
+  kind: 'conversation'
+  id: string
+  status: 'active' | 'finished'
+  title: string
+  scenario: string
+  level: Level
+  your_role: string
+  tutor_role: string
+  setting: string
+  goals: string[]
+  key_phrases: string[]
+  opening_line: string
+  summary?: string | null
+}
+
+export interface QuestionCard {
+  kind: 'question'
+  id: string
+  type: 'mcq' | 'fill' | 'short_answer'
+  skill: string
+  level: Level
+  topic: string
+  prompt: string
+  options: string[] | null
+  result: { correct: boolean; feedback: string; correct_answer: string | null } | null
+}
+
+export type Card = ConversationCard | QuestionCard
+
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant' | 'event'
+  content: string
+  modality: 'text' | 'voice'
+  interrupted: boolean
+  cards: Card[]
+  tools: string[]
+  rating: number | null
+  created_at: string
+  pending?: boolean
+}
+
+export type OrbState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'interrupted' | 'error'
