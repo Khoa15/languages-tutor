@@ -192,7 +192,7 @@ def key_features(spec: ChartSpec) -> list[dict[str, Any]]:
             if timeline:
                 change = v[-1] - v[0]
                 rel = abs(change) / max(abs(v[0]), 1e-9)
-                verb = "remained fairly stable" if rel < 0.05 else ("rose" if change > 0 else "fell")
+                verb = "ended at a similar level" if rel < 0.1 else ("rose" if change > 0 else "fell")
                 out.append(_feature(f"{s.name} {verb} from {fmt(v[0], u)} in {cats[0]} to {fmt(v[-1], u)} in {cats[-1]}",
                                     [s.name], [v[0], v[-1]]))  # fmt: skip
                 if 0 < hi < len(v) - 1:

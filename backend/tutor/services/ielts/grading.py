@@ -92,8 +92,8 @@ def figure_check(spec: ChartSpec, prompt: str, essay: str) -> dict[str, Any]:
     gaps = _gaps(spec)
     matched, unmatched = [], []
     for n in _numbers(essay):
-        if n in exempt:
-            continue
+        if n in exempt or (n.is_integer() and 1900 <= n <= 2100 and not any(_close(n, v) for v in vals)):
+            continue  # years are time labels, not figures
         # approximate fractions ("a quarter" etc. are words) and differences between two values are fine
         diffs = any(abs(n - d) <= 0.5 + abs(n) * 0.01 for d in gaps)
         if any(_close(n, v) for v in vals):
@@ -102,7 +102,7 @@ def figure_check(spec: ChartSpec, prompt: str, essay: str) -> dict[str, Any]:
             matched.append(fmt(n))
         else:
             unmatched.append(fmt(n))
-    return {"matched": matched, "unmatched": unmatched}
+    return {"matched": list(dict.fromkeys(matched)), "unmatched": list(dict.fromkeys(unmatched))}
 
 
 def _gaps(spec: ChartSpec) -> set[float]:

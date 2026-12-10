@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 import { post } from '../lib/api'
 import type { Card, ConversationCard as Conv, QuestionCard as Question } from '../lib/types'
+import { IeltsTask1Card } from './IeltsTask1Card'
 import { Button, ErrorText } from './ui'
 
 const SCENARIO_LABEL: Record<string, string> = {
@@ -116,5 +117,6 @@ export function QuestionCard({ card, onAnswered }: { card: Question; onAnswered?
 }
 
 export function CardView({ card, onAnswered }: { card: Card; onAnswered?: () => void }) {
+  if (card.kind === 'ielts_task1') return <IeltsTask1Card card={card} onAnswered={onAnswered} />
   return card.kind === 'conversation' ? <ConversationCard card={card} /> : <QuestionCard card={card} onAnswered={onAnswered} />
 }
