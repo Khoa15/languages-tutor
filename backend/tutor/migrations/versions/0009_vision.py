@@ -1,15 +1,15 @@
 """per-user Vision LLM settings (read images in documents)
 
-Revision ID: 0008
-Revises: 0007
+Revision ID: 0009
+Revises: 0008
 """
 
 from alembic import op
 
 from tutor.migration_utils import owner_rls, updated_at_trigger
 
-revision = "0008"
-down_revision = "0007"
+revision = "0009"
+down_revision = "0008"
 branch_labels = None
 depends_on = None
 
