@@ -14,6 +14,8 @@ ignore = ["B008", "E501"]
 "planner/planner/repositories/vectors.py" = ["TID251"]
 "**/tests/**" = ["TID251"]
 "eval/**" = ["TID251"]
+# Script đo offline: chèn sys.path trước import; lambda bootstrap được gọi ngay trong vòng lặp
+"eval/benchmark/**" = ["TID251", "E402", "E731", "B905", "B023", "E741"]
 
 [lint.isort]
 known-first-party = ["lt_shared", "tutor", "planner", "tests"]
