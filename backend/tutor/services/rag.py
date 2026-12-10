@@ -29,7 +29,8 @@ def levels_around(level: str | None) -> list[str] | None:
 
 
 async def search(user_id, query: str, *, level: str | None, topics: list[str] | None, interests: list[str] | None,
-                 top_k: int = 5, session_id=None, language: str = "en") -> list[dict[str, Any]]:  # fmt: skip
+                 top_k: int = 5, session_id=None, language: str = "en", trace: bool = True,
+                 record: bool = True) -> list[dict[str, Any]]:  # fmt: skip
     t0 = time.perf_counter()
     top_k = max(1, min(10, top_k))
     emb = embedder()
@@ -75,6 +76,8 @@ async def search(user_id, query: str, *, level: str | None, topics: list[str] | 
                     "section": row.section, "page": row.page, "score": round(score, 4), "content": row.content})  # fmt: skip
         if len(out) >= top_k:
             break
+    if not trace:  # self-tests are not learner activity
+        return out
     latency = int((time.perf_counter() - t0) * 1000)
     async with user_session(user_id) as s:
         await s.execute(

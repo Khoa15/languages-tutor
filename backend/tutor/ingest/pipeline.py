@@ -6,6 +6,7 @@ duplicate)  8 ready only when #points == #chunks; Planner gets metadata only."""
 
 import asyncio
 import hashlib
+import json
 import logging
 import multiprocessing
 import re
@@ -154,6 +155,11 @@ async def run(job_payload: dict, owner_user_id: str, checkpoint: dict | None, sa
         shutdown_pool()  # a crashed extractor (e.g. hit the memory cap) must not poison later jobs
         raise
 
+    pages_with_text = {e.page for e in extracted.elements if e.page is not None and e.text.strip()}
+    stats = {"pages": extracted.pages, "chars": sum(len(e.text) for e in extracted.elements),
+             "empty_pages": max(0, extracted.pages - len(pages_with_text)) if extracted.pages else 0,
+             "tables": sum(1 for e in extracted.elements if e.kind == "table")}  # fmt: skip
+
     # 4. labels + language
     sample = "\n".join(e.text for e in extracted.elements[:40])
     language = detect_language(sample)
@@ -222,7 +228,7 @@ async def run(job_payload: dict, owner_user_id: str, checkpoint: dict | None, sa
             text(
                 "UPDATE documents SET status = 'ready', stage = NULL, progress = 100, current_version = :v, "
                 "chunk_count = :n, language = :l, level = :lv, doc_type = :dt, topics = :t, error_code = NULL, "
-                "error_message = NULL WHERE id = :id"
+                "error_message = NULL, ingest_stats = CAST(:st AS jsonb) WHERE id = :id"
             ),  # fmt: skip
             {
                 "v": version,
@@ -231,12 +237,17 @@ async def run(job_payload: dict, owner_user_id: str, checkpoint: dict | None, sa
                 "lv": labels.get("level"),
                 "dt": labels.get("doc_type"),
                 "t": labels.get("topics", []),
+                "st": json.dumps(stats),
                 "id": doc_id,
             },  # fmt: skip
         )
         await events.notify(
             s, uid, "document_status", {"document_id": str(doc_id), "status": "ready", "progress": 100}
         )
+        # User-facing quality: self-test retrieval on this document (job, so ingest stays fast).
+        from tutor import jobs
+
+        await jobs.enqueue(s, "doc_eval", uid, {"document_id": str(doc_id), "ingest_version": version})
         if doc.kind == "personal":
             await outbox.enqueue(s, uid, "profile.updated", {"language": "en", "reason": "document_ready"})
     logger.info("document_ready", extra={"extra_fields": {"document_id": str(doc_id), "chunks": len(chunks)}})

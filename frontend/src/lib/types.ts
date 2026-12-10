@@ -197,3 +197,39 @@ export interface KnowledgeItem {
   content: string
   enabled: boolean
 }
+
+export type QualityGrade = 'good' | 'fair' | 'poor' | 'unknown'
+
+export interface DocumentQuality {
+  document_id: string
+  title: string
+  self_test: {
+    found: number
+    total: number
+    mrr: number
+    grade: QualityGrade
+    method: 'llm' | 'heuristic'
+    questions: { q: string; rank: number | null; found: boolean }[]
+    checked_at: string
+  } | null
+  self_test_pending: boolean
+  warnings: ('scan_suspected' | 'empty_pages' | 'little_text')[]
+  stats: { pages?: number; chars?: number; empty_pages?: number; tables?: number; chunks: number }
+  uses_30d: number
+  last_used: string | null
+  answers: { count: number; faithfulness: number | null }
+}
+
+export interface QualitySummary {
+  overview: {
+    documents: number
+    retrieval: { found: number; total: number; rate: number | null }
+    faithfulness: number | null
+    answer_relevancy: number | null
+    context_precision: number | null
+    answers_evaluated: number
+    ratings: { up: number; down: number }
+  }
+  documents: DocumentQuality[]
+  low_answers: { message_id: string; question: string | null; faithfulness: number; created_at: string }[]
+}

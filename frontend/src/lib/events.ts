@@ -33,6 +33,7 @@ export function useUserEvents() {
     })
     es.addEventListener('document_status', () => {
       qc.invalidateQueries({ queryKey: ['documents'] })
+      qc.invalidateQueries({ queryKey: ['documents-quality'] })
     })
     return () => es.close()
   }, [qc])
