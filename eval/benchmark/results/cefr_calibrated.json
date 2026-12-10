@@ -1,0 +1,42 @@
+{
+ "cefr_asag_placement|nvidia/nemotron-3.5-lightning-30b-a3b": {
+  "qwk": [
+   0.301,
+   0.225,
+   0.382
+  ],
+  "exact": 0.348,
+  "within1": 0.818,
+  "n_test": 148
+ },
+ "cefr_asag_placement|nvidia/nemotron-3.5-super-vl-120b-a12b": {
+  "qwk": [
+   0.422,
+   0.345,
+   0.504
+  ],
+  "exact": 0.376,
+  "within1": 0.886,
+  "n_test": 150
+ },
+ "icle500_essay_level|nvidia/nemotron-3.5-lightning-30b-a3b": {
+  "qwk": [
+   0.318,
+   0.209,
+   0.409
+  ],
+  "exact": 0.421,
+  "within1": 0.932,
+  "n_test": 98
+ },
+ "elg_doc_label|nvidia/nemotron-3.5-lightning-30b-a3b": {
+  "qwk": [
+   0.668,
+   0.615,
+   0.714
+  ],
+  "exact": 0.332,
+  "within1": 0.855,
+  "n_test": 108
+ }
+}

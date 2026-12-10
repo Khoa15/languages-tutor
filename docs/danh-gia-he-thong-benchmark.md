@@ -1,6 +1,6 @@
 # Đánh giá hệ thống Languages Tutor: phương pháp và benchmark tiếng Anh
 
-Trạng thái: bản kế hoạch, ngày 2026-12-10. **Chưa có điểm nào được chạy** (lý do ở mục 6). Mọi con số trong tài liệu này là số liệu trích từ các nguồn đã đọc, không phải điểm của hệ thống.
+Trạng thái: ngày 2026-12-10. **Đã chạy đo thật**, bảng điểm ở mục 6 (đo bằng NVIDIA NIM). Số ở mục 1 là số trích từ nguồn đã đọc; số của hệ thống chỉ nằm ở mục 6.
 
 Mục tiêu: chấm điểm 4 phần của hệ thống bằng phương pháp đã được nghiên cứu kiểm chứng, trên dữ liệu tiếng Anh công khai có giấy phép rõ ràng:
 
@@ -57,7 +57,7 @@ Mục tiêu: chấm điểm 4 phần của hệ thống bằng phương pháp đ
 **Nguyên tắc chung**
 
 1. **Đo bằng nhãn thật trước, judge sau.** Phần nào đo được không cần LLM (retrieval, QWK so với điểm người, độ chính xác level) thì không dùng judge.
-2. **Judge = `meta/muse-ember-1.1` qua Cloudflare AI Gateway** (theo yêu cầu). Theo Panickssery et al., model sinh câu trả lời của Tutor khi chạy benchmark phải **khác họ** với judge (không dùng model Meta/Muse cho Tutor trong lượt chấm).
+2. **Judge**: ban đầu chọn `meta/muse-ember-1.1` qua Cloudflare AI Gateway, nhưng tài khoản chưa có credit (Cloudflare trả lỗi 402), nên theo yêu cầu của John đã chuyển sang **NVIDIA NIM**: judge chính `nvidia/nemotron-3-ultra-550b-a55b`, judge thứ hai `nvidia/nemotron-3.5-super-vl-120b-a12b` (xem mục 6). Theo Panickssery et al., model sinh câu trả lời của Tutor khi chạy benchmark phải **khác họ** với judge (không dùng model Meta/Muse cho Tutor trong lượt chấm).
 3. **Judge chỉ được tin sau khi kiểm định**: chấm tay 150 mẫu (theo ARES), tính độ khớp judge–người (Cohen's κ cho nhãn nhị phân, QWK cho thang điểm). Nếu κ < 0,6 thì sửa prompt judge, không công bố điểm.
 4. **Báo khoảng tin cậy, không báo một con số trơn**: dùng PPI (ARES) cho điểm faithfulness/relevance; bootstrap 95% cho recall/MRR/QWK.
 5. **Kiểm tra độ ổn định của judge**: nhiệt độ 0, chấm lặp 3 lần mỗi mẫu, báo tỷ lệ đổi kết luận (flip rate) và ICC; mẫu có flip > 1/3 đánh dấu "không chắc".
@@ -133,11 +133,93 @@ Chi phí judge: theo [models.sulat.com](https://models.sulat.com/models/cloudfla
 - Golden set hiện tại do chính nhóm viết, dễ quá; recall cao trên đó không chứng minh retrieval tốt trên tài liệu thật của user.
 - Các dataset phi thương mại (CEFR-SP, CEFR-ASAG) chỉ dùng để đo nội bộ, không đưa vào dữ liệu sản phẩm.
 
-## 6. Điểm đã chạy
+## 6. Bảng điểm đã đo (2026-12-10, NVIDIA NIM)
 
-Chưa có. Môi trường cloud của phiên làm việc này chặn `api.cloudflare.com` và `huggingface.co`, nên chưa kiểm tra được token, chưa gọi được muse-ember-1.1 và chưa tải được dataset. Không có con số nào được ước đoán thay.
+Mọi số dưới đây là **đo thật**, chạy lại được bằng `eval/benchmark/` (kết quả thô: `eval/benchmark/results/`). Dạng `0,90 [0,82–0,98]` là giá trị và khoảng tin cậy 95% bootstrap (2.000 lần lấy mẫu lại). `n` là cỡ mẫu.
 
-Đã xác nhận qua tìm kiếm: model `meta/muse-ember-1.1` có trên Cloudflare AI Gateway (ra mắt khoảng 08/12/2026, theo [AICrier](https://aicrier.com/post/h2gq2eu9x2sdgnaymt4s)); endpoint và quyền token theo [tài liệu REST API của AI Gateway](https://developers.cloudflare.com/ai-gateway/usage/rest-api/).
+**Cấu hình đo.** Các model của hệ thống mặc định là `mock`, nên khi đo phải chọn model thật trên NIM (chỉ những model key gọi được; `google/gemma-3-12b-it` có trong danh sách nhưng trả 404 nên bỏ):
+
+| Vai trò trong hệ thống | Model NIM dùng khi đo |
+|---|---|
+| Embedding (`EMBEDDING_MODEL`) | `nvidia/nemotron-3.5-embed-1b` |
+| Model sinh câu trả lời của Tutor | `thinkingmachines/inkling-2-small` (khác họ với judge) |
+| `LLM_CHEAP` (gán level tài liệu, chấm placement) | `nvidia/nemotron-3.5-lightning-30b-a3b`; model thứ hai để so: `nvidia/nemotron-3.5-super-vl-120b-a12b` |
+| Judge RAGAS | chính `nvidia/nemotron-3-ultra-550b-a55b`, thứ hai `nvidia/nemotron-3.5-super-vl-120b-a12b` |
+
+Prompt dùng nguyên văn từ code: `placement.grade_writing`, `ingest/pipeline.label`, `quality.llm_scores`; chunking dùng đúng `tutor.ingest.chunking.chunk`. Heuristic dự phòng (khi không có LLM) chép nguyên văn `placement.heuristic_writing_level`.
+
+### 6.1 Retrieval (không dùng judge)
+
+Kho tài liệu của một user giả lập: 15 tài liệu (5 tài liệu golden + 10 bài Wikipedia lấy từ SQuAD 2.0), 158 chunk. Tìm kiếm cosine top-k trên embedding.
+
+| Tập câu hỏi | n | recall@1 | recall@3 | recall@5 | MRR@10 | nDCG@10 |
+|---|---|---|---|---|---|---|
+| Golden hiện có (`eval/golden`) | 50 | 0,90 [0,82–0,98] | 1,00 | 1,00 | 0,947 [0,897–0,990] | 0,960 [0,924–0,993] |
+| SQuAD 2.0 (có đáp án) | 150 | 0,873 [0,820–0,927] | 0,973 [0,947–0,993] | 0,980 [0,953–1,00] | 0,923 [0,888–0,954] | 0,916 [0,887–0,941] |
+
+Đạt ngưỡng CI hiện tại (recall@5 ≥ 0,9; MRR ≥ 0,75). Lưu ý: mỗi tài liệu golden chỉ ra 1 chunk nên tập golden dễ; SQuAD khó hơn và vẫn đạt.
+
+### 6.2 Câu trả lời RAG (110 câu: 30 golden, 50 SQuAD có đáp án, 30 SQuAD không có đáp án)
+
+Đo bằng **đáp án vàng** (không cần judge) và bằng **judge RAGAS** (prompt của `quality.llm_scores`).
+
+| Chỉ số | Golden (n=30) | SQuAD có đáp án (n=50) | Không có đáp án (n=30) | Tất cả (n=110) |
+|---|---|---|---|---|
+| Đúng theo đáp án vàng | 0,767 [0,60–0,90] | 0,70 [0,56–0,82] | 0,467 [0,30–0,667] | 0,655 [0,564–0,736] |
+| Tỷ lệ từ chối ("không tìm thấy trong tài liệu") | 0,167 (từ chối sai) | 0,10 (từ chối sai) | 0,467 (từ chối đúng) | 0,218 |
+| Token F1 với đáp án SQuAD | | 0,28 [0,21–0,35] | | |
+| Faithfulness (judge) | 1,00 (n=25) | 0,972 [0,915–1,00] (n=44) | 0,85 [0,66–1,00] (n=16) | 0,957 [0,908–0,992] (n=85) |
+| Answer relevancy (judge) | 1,00 (n=25) | 0,969 [0,916–1,00] | 0,963 [0,894–1,00] | 0,977 [0,947–0,998] |
+| Context precision (judge) | 0,811 [0,678–0,933] | 0,795 [0,698–0,881] | 0,484 [0,325–0,637] | 0,714 [0,638–0,785] |
+
+"Đúng": golden = câu trả lời chứa chuỗi `expect`; SQuAD = chứa đáp án vàng hoặc token F1 ≥ 0,5; câu không có đáp án = phải từ chối. Faithfulness và relevancy chỉ tính trên câu không từ chối. Token F1 thấp vì Tutor trả lời cả câu, còn đáp án SQuAD là cụm ngắn.
+
+**Độ tin cậy của judge (đo được, không có nhãn người):**
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Cùng judge chạy 2 lần (nhiệt độ 0,3 như trong code), n=85 | đổi kết luận "hoàn toàn được hỗ trợ": 0%; chênh trung bình 0,007 |
+| Hai judge khác nhau, n=84 | khớp 97,6%, Cohen's κ = 0,738 |
+| Faithfulness có phân biệt câu đúng/sai không, n=85 | AUC = 0,565 (0,5 là đoán bừa) |
+
+### 6.3 CEFR (so với nhãn chuyên gia/giám khảo)
+
+| Benchmark | Thành phần hệ thống | Bộ chấm | n | QWK | Khớp tuyệt đối | Khớp ±1 level | Lệch TB (level) |
+|---|---|---|---|---|---|---|---|
+| CEFR-ASAG (câu trả lời ngắn của người học, 3 giám khảo) | placement `grade_writing` | nemotron-3.5-lightning | 296 | 0,314 [0,228–0,391] | 0,375 | 0,834 | −0,47 |
+| | | nemotron-3.5-super | 299 | 0,304 [0,235–0,373] | 0,324 | 0,759 | −0,86 |
+| | | heuristic dự phòng | 299 | 0,182 [0,109–0,257] | 0,144 | 0,542 | +0,94 |
+| ICLE500 (bài luận người học, CC0; mẫu 200) | placement `grade_writing` | nemotron-3.5-lightning | 195 | 0,182 [0,117–0,252] | 0,313 | 0,749 | −0,96 |
+| | | heuristic dự phòng | 200 | 0,019 [−0,021–0,056] | 0,145 | 0,445 | +1,47 |
+| ELG-CEFR (văn bản đọc; mẫu phân tầng 225) | `ingest.label` gán level tài liệu | nemotron-3.5-lightning | 216 | 0,670 [0,611–0,722] | 0,333 | 0,856 | +0,18 |
+
+**Sau hiệu chuẩn đơn giản** (cộng một độ lệch học từ 50% mẫu, đo trên 50% còn lại, lặp 200 lần chia ngẫu nhiên; khoảng trong ngoặc là 2,5–97,5% qua các lần chia):
+
+| Benchmark / bộ chấm | QWK | Khớp tuyệt đối | Khớp ±1 |
+|---|---|---|---|
+| CEFR-ASAG / lightning | 0,301 [0,225–0,382] | 0,348 | 0,818 |
+| CEFR-ASAG / super | 0,422 [0,345–0,504] | 0,376 | 0,886 |
+| ICLE500 / lightning | 0,318 [0,209–0,409] | 0,421 | 0,932 |
+| ELG-CEFR / lightning | 0,668 [0,615–0,714] | 0,332 | 0,855 |
+
+### 6.4 Kết luận từ số đo
+
+1. **Retrieval tốt** trên kho nhỏ (recall@5 ≥ 0,98, MRR ≥ 0,92). Chưa đo kho lớn (hàng trăm tài liệu/user).
+2. **Điểm yếu lớn nhất của RAG là không biết từ chối**: với câu hỏi tài liệu không có đáp án, Tutor chỉ từ chối 46,7%; còn lại trả lời bằng thông tin lân cận. Ngược lại, với câu golden có đáp án thì 16,7% bị từ chối sai.
+3. **Faithfulness kiểu RAGAS không đủ để chấm chất lượng**: judge ổn định (0% đổi kết luận, κ 0,74 giữa hai judge) nhưng gần như luôn cho 1,0, và gần như không phân biệt câu đúng/sai (AUC 0,565). Câu trả lời "lạc đề nhưng bám tài liệu" vẫn được 1,0. ⇒ Phải thêm chỉ số từ chối đúng và đáp án vàng vào bảng chất lượng, không chỉ hiển thị faithfulness cho user.
+4. **Chấm level bài viết (placement) chưa đạt**: QWK 0,18–0,31, xa ngưỡng 0,70; LLM chấm thấp hơn giám khảo khoảng 0,5–1 level. Hiệu chuẩn đơn giản nâng lên 0,32–0,42 và khớp ±1 lên 82–93%, vẫn chưa đạt. Heuristic dự phòng gần như không có giá trị (QWK 0,02–0,18).
+5. **Gán level tài liệu khá nhất** (QWK 0,67, khớp ±1 86%), gần ngưỡng 0,70.
+6. **Chấm IELTS Writing Task 1: chưa có số**, vì không có bộ dữ liệu công khai nào có điểm giám khảo IELTS cho Task 1 (mục 3). ELLIPSE và ASAP 2.0 nằm trên GitHub/Kaggle, môi trường chạy không tải được (GitHub ngoài repo bị chặn, Kaggle cần đăng nhập).
+
+### 6.5 Giới hạn của các số trên
+
+- Đo **thành phần** với prompt và chunker thật, nhưng không chạy toàn bộ stack (không Qdrant/Postgres, không bộ lọc level và điểm cộng topic của `rag.search`, câu trả lời sinh bằng prompt RAG rút gọn chứ không qua agent LangGraph). Model là model NIM được chọn để đo, không phải cấu hình production (chưa chốt).
+- **Judge chưa được kiểm định bằng nhãn người** (bước 2 của kế hoạch cần 150 nhãn). Judge chính và judge thứ hai đều thuộc họ NVIDIA, nên κ 0,74 có thể cao hơn thực tế. Judge `mistral-large-4` và model sinh `inkling-2-small` rất chậm trên NIM (25–36 giây/lượt) nên phải đổi judge thứ hai.
+- Cỡ mẫu nhỏ: khoảng tin cậy ở nhóm 30 câu rộng khoảng ±0,15–0,2. Phân bố level lệch (CEFR-ASAG chỉ 5 bài C2; ICLE gần như không có A1–A2).
+- CEFR-ASAG, ELG-CEFR, CEFR-SP là dữ liệu phi thương mại: chỉ dùng để đo nội bộ.
+- `meta/muse-ember-1.1` chưa được dùng: Cloudflare trả 402 "Insufficient unified billing credits".
+
+Chạy lại: xem `eval/benchmark/README.md`.
 
 ## Nguồn
 
