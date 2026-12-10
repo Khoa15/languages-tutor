@@ -24,6 +24,10 @@ shared/     lt_shared: schema API nội bộ, ModelGateway, logging
 infra/      script khởi tạo Postgres
 ```
 
+## Tài liệu
+
+- [IELTS Writing Task 1: tool vẽ biểu đồ và chấm bài](docs/ielts-writing-task1.md)
+
 ## Chạy bằng Docker
 
 ```bash

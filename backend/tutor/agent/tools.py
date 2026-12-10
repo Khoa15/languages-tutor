@@ -15,7 +15,7 @@ from tutor.services import learning
 Level = Literal["A1", "A2", "B1", "B2", "C1", "C2"]
 
 # Tools that produce a card for the UI and end the turn.
-INTERACTIVE_TOOLS = {"createConversation", "createShortQuestion"}
+INTERACTIVE_TOOLS = {"createConversation", "createShortQuestion", "createIeltsTask1"}
 
 
 def _emit(event: dict) -> None:
@@ -65,6 +65,45 @@ async def create_short_question(
     )
     _emit({"type": "card", "card": card})
     return json.dumps({"card_shown": True, "question_id": card["id"]})
+
+
+@tool("createIeltsTask1")
+async def create_ielts_task1(
+    chart_type: Literal["line", "bar", "pie", "table", "mixed", "process", "map"],
+    state: Annotated[dict, InjectedState],
+    topic: Annotated[str | None, Field(max_length=120)] = None,
+    stacked: bool | None = None,
+    level: Level | None = None,
+) -> str:
+    """IELTS Academic Writing Task 1 practice: show a card with a chart (line graph, bar chart - grouped or stacked=true -, pie charts, table, mixed bar+line chart, process diagram or two maps) and the task in the official IELTS format ("The graph below shows ... Summarise the information ... Write at least 150 words."). Use it when the learner prepares for IELTS and wants Task 1 practice or a chart to describe. Pick the chart type they ask for, otherwise vary the types. The learner writes the answer on the card and gets it assessed on the same chart."""
+    from tutor.services.ielts import service as ielts
+
+    level = level or state.get("context", {}).get("profile", {}).get("level", "B1")
+    card = await ielts.create_task(
+        state["user_id"], state.get("session_id"), chart_type, topic, level, stacked
+    )
+    _emit({"type": "card", "card": card})
+    return json.dumps({"card_shown": True, "task_id": card["id"], "chart_type": card["chart_type"],
+                       "prompt": card["prompt"]}, ensure_ascii=False)  # fmt: skip
+
+
+@tool("assessIeltsTask1")
+async def assess_ielts_task1(
+    essay: Annotated[str, Field(min_length=20, max_length=6000)],
+    state: Annotated[dict, InjectedState],
+    task_id: str | None = None,
+) -> str:
+    """Assess the learner's IELTS Writing Task 1 answer (pasted in the chat) against the exact data of the chart task shown in this session (the latest one unless task_id is given), with the 4 official criteria: Task Achievement, Coherence and Cohesion, Lexical Resource, Grammatical Range and Accuracy. Returns band scores and feedback; then explain the result briefly and give one model overview sentence."""
+    from tutor.services.ielts import grading
+    from tutor.services.ielts import service as ielts
+
+    task_id = task_id or await ielts.latest_task_id(state["user_id"], state.get("session_id"))
+    if not task_id:
+        return json.dumps({"error": "no_task", "note": "No Task 1 chart in this session yet: create one with "
+                                                       "createIeltsTask1 first."})  # fmt: skip
+    out = await ielts.assess(state["user_id"], task_id, essay)
+    _emit({"type": "card", "card": out["card"]})
+    return grading.summary_for_tutor(out["result"])
 
 
 @tool("getRoadmap")
@@ -131,6 +170,8 @@ def tutor_tools() -> list:
         get_roadmap,
         create_conversation,
         create_short_question,
+        create_ielts_task1,
+        assess_ielts_task1,
         send_feedback,
         document_languages,
     ]

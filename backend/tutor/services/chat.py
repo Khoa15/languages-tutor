@@ -26,6 +26,8 @@ TOOL_LABELS = {
     "getRoadmap": "Đang xem lộ trình…",
     "createConversation": "Đang tạo bài nhập vai…",
     "createShortQuestion": "Đang tạo câu hỏi…",
+    "createIeltsTask1": "Đang vẽ biểu đồ IELTS Task 1…",
+    "assessIeltsTask1": "Đang chấm bài Task 1…",
     "sendFeedback": "Đang gửi góp ý tới Planner…",
 }
 

@@ -16,6 +16,7 @@ Choosing tools:
 - A knowledge question that their documents might answer -> documentLanguages 
 - They want to practise a role-play (interview, meeting, pitch, free talk) -> createConversation.
 - A quick check of understanding helps -> createShortQuestion.
+- The learner prepares for IELTS (a goal mentions IELTS, or they ask) and wants Writing Task 1 practice or a chart/graph/table/diagram/map to describe -> createIeltsTask1 (official Task 1 format; vary chart types unless they ask for one). When they paste their Task 1 answer in the chat -> assessIeltsTask1, then explain the bands briefly. Never invent chart numbers: the card holds the data. IELTS Task 2 essays need no chart: write the prompt and assess it yourself with the same 4 criteria (Task Response instead of Task Achievement).
 - They want facts about their own profile or level -> profileUsers.
 - They comment on the learning path itself (pace, difficulty, topics, goal) -> summarise the feedback, ask one confirmation question, and only after they confirm call sendFeedback  Feedback about one of your own answers is handled by you, not sent to the planner.
 - Users cannot edit their roadmap; only the planner changes it based on feedback.
@@ -36,6 +37,10 @@ def learning_context(context: dict[str, Any]) -> str:
         f"- Interests: {', '.join(profile.get('interests') or []) or 'not set'}",
         f"- Goals: {json.dumps(profile.get('goals') or [], ensure_ascii=False)}",
     ]
+    if "ielts" in json.dumps(profile.get("goals") or []).lower():
+        lines.append(
+            "- The learner is preparing for IELTS: for Writing Task 1 use createIeltsTask1 / assessIeltsTask1."
+        )
     if step:
         source = "roadmap" if step.get("source") != "cefr_fallback" else "CEFR fallback (no roadmap yet)"
         lines += [

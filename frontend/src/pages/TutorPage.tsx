@@ -286,7 +286,7 @@ function MessageView({ m, onRate }: { m: ChatMessage; onRate: (id: string, r: 1 
   const persisted = !m.pending && !m.id.startsWith('user-') && !m.id.startsWith('stopped-') && !m.id.startsWith('local-')
   return (
     <div className={`flex ${mine ? 'justify-end' : 'justify-start'}`}>
-      <div className={`max-w-[80%] space-y-2 ${mine ? 'items-end' : ''}`}>
+      <div className={`${m.cards.some((c) => c.kind === 'ielts_task1') ? 'w-full max-w-2xl' : 'max-w-[80%]'} space-y-2 ${mine ? 'items-end' : ''}`}>
         {(m.content || m.pending) && (
           <div
             className={`rounded-2xl px-4 py-2 text-sm ${mine ? 'bg-indigo-600 text-white' : 'border border-slate-200 bg-white'}`}
