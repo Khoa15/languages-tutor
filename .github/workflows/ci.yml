@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+      qdrant:
+        image: qdrant/qdrant:v1.20.3
+        ports: ["6333:6333"]
+    env:
+      PGHOST: localhost
+      PGPASSWORD: postgres
+      POSTGRES_USER: postgres
+      TUTOR_DB_OWNER_PASSWORD: tutor_owner
+      TUTOR_DB_APP_PASSWORD: tutor_app
+      PLANNER_DB_OWNER_PASSWORD: planner_owner
+      PLANNER_DB_APP_PASSWORD: planner_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tạo database và role (giống infra/postgres/init.sh trong compose)
+        run: bash infra/postgres/init.sh
+      - name: Cài đặt
+        run: uv pip install --system -e shared -e "backend[dev]" -e "planner[dev]"
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Test tutor-api (gồm test cô lập RLS/IDOR – chặn merge)
+        working-directory: backend
+        run: pytest -q
+      - name: Test planner-api
+        working-directory: planner
+        run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,139 @@
+# Languages Tutor – MVP: 5 container trên một máy chủ.
+# Chỉ caddy mở cổng ra ngoài (80/443). Mọi service khác nằm trong mạng nội bộ.
+name: languages-tutor
+
+x-common-ai-env: &ai-env
+  OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+  OPENROUTER_DENY_DATA_COLLECTION: ${OPENROUTER_DENY_DATA_COLLECTION:-true}
+
+services:
+  caddy:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      tutor-api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [internal]
+
+  tutor-api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      <<: *ai-env
+      DATABASE_URL: postgresql://tutor_app:${TUTOR_DB_APP_PASSWORD}@postgres:5432/tutor
+      MIGRATION_DATABASE_URL: postgresql://tutor_owner:${TUTOR_DB_OWNER_PASSWORD}@postgres:5432/tutor
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      JWT_SECRET: ${JWT_SECRET}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-https://localhost}
+      PLANNER_URL: http://planner-api:8001
+      PLANNER_SERVICE_TOKEN: ${PLANNER_SERVICE_TOKEN}
+      PLANNER_WEBHOOK_SECRET: ${PLANNER_WEBHOOK_SECRET}
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLM_TUTOR: ${LLM_TUTOR:-mock}
+      LLM_CHEAP: ${LLM_CHEAP:-mock}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-mock}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
+      STT_MODEL: ${STT_MODEL:-mock}
+      TTS_MODEL: ${TTS_MODEL:-mock}
+      DATA_DIR: /data
+    volumes:
+      - tutor-files:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks: [internal]
+
+  planner-api:
+    build:
+      context: .
+      dockerfile: planner/Dockerfile
+    environment:
+      <<: *ai-env
+      DATABASE_URL: postgresql://planner_app:${PLANNER_DB_APP_PASSWORD}@postgres:5432/planner
+      MIGRATION_DATABASE_URL: postgresql://planner_owner:${PLANNER_DB_OWNER_PASSWORD}@postgres:5432/planner
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ${QDRANT_API_KEY}
+      SERVICE_TOKEN: ${PLANNER_SERVICE_TOKEN}
+      WEBHOOK_SECRET: ${PLANNER_WEBHOOK_SECRET}
+      TUTOR_WEBHOOK_URL: http://tutor-api:8000/internal/v1/planner-events
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      LLM_PLANNER: ${LLM_PLANNER:-mock}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-mock}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8001/internal/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    networks: [internal]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TUTOR_DB_OWNER_PASSWORD: ${TUTOR_DB_OWNER_PASSWORD}
+      TUTOR_DB_APP_PASSWORD: ${TUTOR_DB_APP_PASSWORD}
+      PLANNER_DB_OWNER_PASSWORD: ${PLANNER_DB_OWNER_PASSWORD}
+      PLANNER_DB_APP_PASSWORD: ${PLANNER_DB_APP_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tutor && pg_isready -U postgres -d planner"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.3
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY}
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    networks: [internal]
+
+volumes:
+  pg-data:
+  qdrant-data:
+  tutor-files:
+  caddy-data:
+  caddy-config:
+
+networks:
+  internal:

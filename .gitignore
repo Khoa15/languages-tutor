@@ -1,0 +1,14 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+frontend/dist/
+*.egg-info/
+build/
+data/
+.DS_Store
+compose.override.yaml
+*.tsbuildinfo
