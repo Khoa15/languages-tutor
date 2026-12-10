@@ -1,0 +1,52 @@
+# Golden QA for RAG retrieval. A hit is relevant when it comes from `doc` and contains `expect`.
+# Questions are phrased like a learner would ask the Tutor, not copied from the documents.
+- {q: "Which city is the Northwind analyst job based in?", doc: interview_prep, expect: "Rotterdam"}
+- {q: "How many years of SQL experience does the job description require?", doc: interview_prep, expect: "five years of SQL"}
+- {q: "By how much did I reduce spoilage at the grocery chain?", doc: interview_prep, expect: "eighteen percent"}
+- {q: "What degree do I hold?", doc: interview_prep, expect: "applied statistics"}
+- {q: "What does the panel always ask candidates about a failed project?", doc: interview_prep, expect: "project that failed"}
+- {q: "Which failed forecast will I talk about in the interview?", doc: interview_prep, expect: "public holidays"}
+- {q: "What salary range should I give?", doc: interview_prep, expect: "sixty-two"}
+- {q: "What should I ask about success in the first ninety days?", doc: interview_prep, expect: "first ninety days"}
+- {q: "What time is the interview on Thursday and which floor?", doc: interview_prep, expect: "fourth floor"}
+- {q: "Who is the operations director on the interview panel?", doc: interview_prep, expect: "Ingrid Bakker"}
+- {q: "Who chaired the Project Lantern meeting?", doc: team_meeting, expect: "chaired by Priya"}
+- {q: "How many testers joined the beta?", doc: team_meeting, expect: "Two hundred and forty testers"}
+- {q: "What was the most common complaint from beta testers?", doc: team_meeting, expect: "older Android phones"}
+- {q: "Which feature did testers love for couples?", doc: team_meeting, expect: "shared wallet"}
+- {q: "Why is the summary screen slow according to engineering?", doc: team_meeting, expect: "recalculating every transaction"}
+- {q: "How many working days will the summary fix take?", doc: team_meeting, expect: "six working days"}
+- {q: "Which onboarding version did the team prefer and why?", doc: team_meeting, expect: "version B"}
+- {q: "Why was dark mode postponed?", doc: team_meeting, expect: "colour audit"}
+- {q: "What are the support tickets about bank connection errors?", doc: team_meeting, expect: "credit unions"}
+- {q: "What is the new launch date for Lantern?", doc: team_meeting, expect: "twenty-first of March"}
+- {q: "How much food do restaurants in the city throw away each year?", doc: startup_pitch, expect: "nine thousand tonnes"}
+- {q: "How much have food prices risen in three years?", doc: startup_pitch, expect: "twenty-two percent"}
+- {q: "How much does a GreenCrate crate cost and how long is the pickup window?", doc: startup_pitch, expect: "four euros"}
+- {q: "Who does the courier deliver crates to?", doc: startup_pitch, expect: "university dormitories"}
+- {q: "How many restaurants were in the March pilot?", doc: startup_pitch, expect: "thirty-five restaurants"}
+- {q: "What is GreenCrate's monthly revenue and growth?", doc: startup_pitch, expect: "eighteen thousand euros"}
+- {q: "What commission does GreenCrate take on every crate?", doc: startup_pitch, expect: "commission of thirty percent"}
+- {q: "How is GreenCrate different from the large food rescue apps?", doc: startup_pitch, expect: "cooked meals"}
+- {q: "How much money is GreenCrate raising in the seed round?", doc: startup_pitch, expect: "six hundred thousand euros"}
+- {q: "When does GreenCrate expect to break even?", doc: startup_pitch, expect: "eighteen months"}
+- {q: "How do I ask for an aisle seat at check-in?", doc: travel_english, expect: "aisle seat"}
+- {q: "When does boarding close before departure?", doc: travel_english, expect: "forty minutes"}
+- {q: "What is the size limit for liquids at security?", doc: travel_english, expect: "one hundred millilitres"}
+- {q: "How do I ask for the new departure time if the flight is delayed?", doc: travel_english, expect: "new departure time"}
+- {q: "What should I answer when the immigration officer asks the purpose of my visit?", doc: travel_english, expect: "business conference"}
+- {q: "What time is hotel check-in at the Harbourfront Inn?", doc: travel_english, expect: "three in the afternoon"}
+- {q: "How do I ask whether my room is ready early?", doc: travel_english, expect: "early check-in"}
+- {q: "How long does the UP Express train take to Union Station?", doc: travel_english, expect: "twenty-five minutes"}
+- {q: "Which small talk topics should I avoid at the conference?", doc: travel_english, expect: "salary or politics"}
+- {q: "How do I end a conversation politely and connect later?", doc: travel_english, expect: "LinkedIn"}
+- {q: "What makes a good email subject line?", doc: email_writing, expect: "approval needed by Friday"}
+- {q: "How many characters should a subject line have to display on phones?", doc: email_writing, expect: "sixty characters"}
+- {q: "Which greeting should I use for first contact with clients?", doc: email_writing, expect: "Dear"}
+- {q: "What should be in my email signature?", doc: email_writing, expect: "job title and phone number"}
+- {q: "How long should paragraphs be in the body of an email?", doc: email_writing, expect: "two or three sentences"}
+- {q: "How do I disagree politely in an email?", doc: email_writing, expect: "I see your point, however"}
+- {q: "Why should I never write in capital letters?", doc: email_writing, expect: "shouting"}
+- {q: "When should I send a follow-up if a client has not replied?", doc: email_writing, expect: "three working days"}
+- {q: "What do I do with files larger than ten megabytes?", doc: email_writing, expect: "company drive"}
+- {q: "How should I handle emails with client financial data?", doc: email_writing, expect: "confidential"}
