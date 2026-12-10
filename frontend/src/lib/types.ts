@@ -99,7 +99,69 @@ export interface QuestionCard {
   result: { correct: boolean; feedback: string; correct_answer: string | null } | null
 }
 
-export type Card = ConversationCard | QuestionCard
+export type ChartType = 'line' | 'bar' | 'pie' | 'table' | 'mixed' | 'process' | 'map'
+
+/** Chart spec v1 sent by the backend: the same data is used to grade the learner's answer. */
+export interface ChartSpec {
+  version: 1
+  chart_type: ChartType
+  title: string
+  description: string
+  unit: string
+  x_label: string | null
+  y_label: string | null
+  categories: string[]
+  series: { name: string; values: number[]; mark: 'line' | 'bar' | null }[]
+  stacked: boolean
+  table: { columns: string[]; rows: { label: string; values: (number | null)[] }[] } | null
+  stages: { label: string; detail: string }[]
+  cyclic: boolean
+  maps: {
+    label: string
+    features: { name: string; kind: string; x: number; y: number; w: number; h: number }[]
+  }[]
+  note: string
+}
+
+export type Task1Criterion =
+  | 'task_achievement'
+  | 'coherence_cohesion'
+  | 'lexical_resource'
+  | 'grammatical_range_accuracy'
+
+export interface Task1Submission {
+  id: string
+  essay: string
+  created_at: string
+  scores: Record<Task1Criterion, number>
+  overall: number
+  feedback: Record<Task1Criterion, string>
+  word_count: number
+  overview_present: boolean
+  covered_features: string[]
+  missed_features: string[]
+  figures: { matched: string[]; unmatched: string[] }
+  method: 'llm' | 'heuristic'
+  inaccurate_figures?: string[]
+  improvements?: string[]
+  model_overview?: string | null
+}
+
+export interface IeltsTask1Card {
+  kind: 'ielts_task1'
+  id: string
+  chart_type: ChartType
+  level: Level
+  topic: string
+  prompt: string
+  spec: ChartSpec
+  min_words: number
+  time_minutes: number
+  attempts: number
+  submission: Task1Submission | null
+}
+
+export type Card = ConversationCard | QuestionCard | IeltsTask1Card
 
 export interface ChatMessage {
   id: string

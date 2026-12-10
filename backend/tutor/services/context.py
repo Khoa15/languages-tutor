@@ -18,7 +18,7 @@ async def load_profile(user_id: uuid.UUID | str, language: str = "en") -> dict[s
         goals = (
             await s.execute(
                 text(
-                    "SELECT title, target_level, deadline FROM learning_goals WHERE status = 'active' ORDER BY created_at"
+                    "SELECT title, description, target_level, deadline FROM learning_goals WHERE status = 'active' ORDER BY created_at"
                 )
             )
         ).all()
@@ -33,6 +33,7 @@ async def load_profile(user_id: uuid.UUID | str, language: str = "en") -> dict[s
         "goals": [
             {
                 "title": g.title,
+                "description": g.description,
                 "target_level": g.target_level,
                 "deadline": g.deadline.isoformat() if g.deadline else None,
             }
