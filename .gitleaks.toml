@@ -1,0 +1,8 @@
+# Gitleaks: luật mặc định + bỏ qua khóa giả dùng trong test (không phải bí mật thật).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Khóa giả trong test"
+regexTarget = "secret"
+regexes = ['''^sk-test-abcdef123456$''']
