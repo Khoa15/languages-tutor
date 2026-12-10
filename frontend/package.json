@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-vad-assets.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-vad-assets.mjs",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
     "lint": "eslint .",
@@ -12,6 +14,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@ricky0123/vad-web": "^0.0.31",
     "@tanstack/react-query": "^5.108.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

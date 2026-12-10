@@ -20,3 +20,24 @@ def provider_keys() -> ProviderKeys:
 def embedder() -> Embedder:
     s = get_settings()
     return Embedder(s.embedding_model, provider_keys(), dim=s.embedding_dim)
+
+
+_speech = None
+
+
+def speech():
+    """Shared STT/TTS client (one HTTP pool for the process)."""
+    global _speech
+    if _speech is None:
+        from lt_shared.speech import SpeechClient
+
+        s = get_settings()
+        _speech = SpeechClient(s.stt_model, s.tts_model, provider_keys())
+    return _speech
+
+
+async def close_speech() -> None:
+    global _speech
+    if _speech is not None:
+        await _speech.close()
+    _speech = None

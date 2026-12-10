@@ -5,11 +5,13 @@ helpful sentence. Streaming yields the content word by word so SSE paths are exe
 
 from __future__ import annotations
 
+import asyncio
+import os
 import uuid
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from typing import Any
 
-from langchain_core.callbacks import CallbackManagerForLLMRun
+from langchain_core.callbacks import AsyncCallbackManagerForLLMRun, CallbackManagerForLLMRun
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatGenerationChunk, ChatResult
@@ -79,6 +81,21 @@ class MockChatModel(BaseChatModel):
             chunk = ChatGenerationChunk(message=AIMessageChunk(content=piece))
             if run_manager:
                 run_manager.on_llm_new_token(piece, chunk=chunk)
+            yield chunk
+
+    async def _astream(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: AsyncCallbackManagerForLLMRun | None = None,
+        **kwargs: Any,
+    ) -> AsyncIterator[ChatGenerationChunk]:
+        # MOCK_LLM_DELAY_MS simulates provider latency per streamed word (dev realism, barge-in tests).
+        delay = float(os.environ.get("MOCK_LLM_DELAY_MS", "0")) / 1000
+        for chunk in self._stream(messages, stop, None, **kwargs):
+            await asyncio.sleep(delay)  # also a cancellation point when delay is 0
+            if run_manager and isinstance(chunk.message.content, str) and chunk.message.content:
+                await run_manager.on_llm_new_token(chunk.message.content, chunk=chunk)
             yield chunk
 
 
